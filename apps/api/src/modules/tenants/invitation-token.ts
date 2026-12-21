@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { editionGrantSchema, level, timestamp } from '@opos/contract'
 import { errors, type JWTPayload, jwtVerify, SignJWT } from 'jose'
 import { z } from 'zod'
@@ -8,9 +7,13 @@ import { ApiError } from '../../common/errors/api-error'
 export const INVITATION_TTL_SECONDS = 7 * 24 * 3600
 
 // Keeps an invitation apart from any other token signed with the same algorithm.
-const AUDIENCE = 'opos:invitation'
+export const INVITATION_AUDIENCE = 'opos:invitation'
 
-/** What an invitation grants, as its token carries it. */
+/**
+ * What an invitation grants, as its token carried it before the API kept invitations
+ * (docs/specs/0034-pending-invitations.md, I9). To be removed with everything that reads it once
+ * the last such link has ended, 7 days after the release that brought the invitations' table.
+ */
 export const invitationClaimsSchema = z.object({
   tenantId: z.uuid(),
   email: z.string().min(1),
@@ -33,31 +36,39 @@ export const invitationClaimsSchema = z.object({
 export type InvitationClaims = z.infer<typeof invitationClaimsSchema>
 
 export interface VerifiedInvitation {
-  claims: InvitationClaims
-  /** The token's own id: an invitation is accepted once. */
+  tenantId: string
+  /** The invitation's id, which is its token's own: an invitation is accepted once. */
   jti: string
+  /** What the token grants, of one sent before the API kept invitations; a kept one's row says. */
+  claims?: InvitationClaims
   validUntil: Date
 }
 
+const linkClaimsSchema = z.object({ tenantId: z.uuid() })
+
 export const invitationKey = (secret: string) => new TextEncoder().encode(secret)
 
-/** Signs an invitation with INVITE_SECRET (HS256), valid for INVITATION_TTL_SECONDS. */
-export async function signInvitation(
-  claims: InvitationClaims,
-  key: Uint8Array,
-  now = new Date(),
-): Promise<{ token: string; validUntil: Date }> {
-  const issuedAt = Math.floor(now.getTime() / 1000)
-  const expiresAt = issuedAt + INVITATION_TTL_SECONDS
-  const token = await new SignJWT(claims)
-    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
-    .setJti(randomUUID())
-    .setAudience(AUDIENCE)
-    .setIssuedAt(issuedAt)
-    .setExpirationTime(expiresAt)
-    .sign(key)
-  return { token, validUntil: new Date(expiresAt * 1000) }
+/** Until when an invitation sent `now` is valid: 7 days, or the end of what it grants if sooner. */
+export const invitationValidity = (accessEnds: Date | null, now = new Date()): Date => {
+  const week = new Date(now.getTime() + INVITATION_TTL_SECONDS * 1000)
+  return accessEnds && accessEnds < week ? accessEnds : week
 }
+
+/**
+ * The token of a kept invitation's link, signed with INVITE_SECRET (HS256): it names the invitation
+ * and its tenant alone. Its expiry is the invitation's, rounded up to a second, and the row decides.
+ */
+export const signInvitationLink = (
+  { id, tenantId, validUntil }: { id: string; tenantId: string; validUntil: Date },
+  key: Uint8Array,
+): Promise<string> =>
+  new SignJWT({ tenantId })
+    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+    .setJti(id)
+    .setAudience(INVITATION_AUDIENCE)
+    .setIssuedAt()
+    .setExpirationTime(Math.ceil(validUntil.getTime() / 1000))
+    .sign(key)
 
 const invalid = () => new ApiError(400, 'invitation.invalid', 'Not an invitation token')
 
@@ -77,7 +88,7 @@ export async function verifyInvitation(
   try {
     ;({ payload } = await jwtVerify(token, key, {
       algorithms: ['HS256'],
-      audience: AUDIENCE,
+      audience: INVITATION_AUDIENCE,
       requiredClaims: ['exp', 'jti'],
       currentDate: now,
     }))
@@ -86,8 +97,16 @@ export async function verifyInvitation(
     if (error instanceof errors.JWTExpired) throw invitationExpired()
     throw invalid()
   }
-  const claims = invitationClaimsSchema.safeParse(payload)
   const jti = z.uuid().safeParse(payload.jti)
-  if (!claims.success || !jti.success) throw invalid()
-  return { claims: claims.data, jti: jti.data, validUntil: new Date(payload.exp! * 1000) }
+  if (!jti.success) throw invalid()
+  const verified = { jti: jti.data, validUntil: new Date(payload.exp! * 1000) }
+  // Only a token sent before invitations were kept names an address.
+  if ('email' in payload) {
+    const claims = invitationClaimsSchema.safeParse(payload)
+    if (!claims.success) throw invalid()
+    return { ...verified, tenantId: claims.data.tenantId, claims: claims.data }
+  }
+  const link = linkClaimsSchema.safeParse(payload)
+  if (!link.success) throw invalid()
+  return { ...verified, tenantId: link.data.tenantId }
 }

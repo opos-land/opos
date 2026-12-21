@@ -92,6 +92,7 @@ describe('toErrorResponse', () => {
   it.each([
     ['tenant_memberships_account_tenant_unique', 'member.exists'],
     ['accepted_invitations_tenant_jti_unique', 'invitation.used'],
+    ['invitations_tenant_email_unique', 'invitation.pending'],
   ])('maps a violated %s to 409 %s', (constraint, code) => {
     expect(toErrorResponse(violated(constraint))).toMatchObject({ status: 409, body: { code } })
   })

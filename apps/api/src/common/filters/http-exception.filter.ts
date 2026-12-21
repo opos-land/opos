@@ -113,6 +113,11 @@ const constraintErrors: Record<
     code: 'invitation.used',
     message: 'The invitation has been accepted already',
   },
+  invitations_tenant_email_unique: {
+    status: 409,
+    code: 'invitation.pending',
+    message: 'The address holds a pending invitation already',
+  },
   tenants_at_least_one_head: {
     status: 409,
     code: 'membership.last-head',

@@ -8,6 +8,7 @@ import {
   editionMemberships,
   editions,
   editionShops,
+  invitations,
   orderAccounts,
   orderEmails,
   orderLines,
@@ -760,6 +761,31 @@ export class GlobalDbService {
         ),
       )
       .orderBy(asc(orderEmails.nextAttemptAt), asc(orderEmails.id))
+      .limit(limit)
+  }
+
+  /**
+   * The invitations that expired by `before`, of the tenants that are not suspended, a page at a
+   * time in the order of their identifiers. Identifiers alone, never the address one was sent to:
+   * each is deleted in its own tenant's transaction.
+   */
+  invitationsExpired(
+    before: Date,
+    { limit = 200, tenantId, after }: JobScope & { after?: string } = {},
+  ): Promise<{ id: string; tenantId: string }[]> {
+    return this.db
+      .select({ id: invitations.id, tenantId: invitations.tenantId })
+      .from(invitations)
+      .innerJoin(tenants, eq(tenants.id, invitations.tenantId))
+      .where(
+        and(
+          lte(invitations.validUntil, before),
+          isNull(tenants.suspendedAt),
+          tenantId === undefined ? undefined : eq(invitations.tenantId, tenantId),
+          after === undefined ? undefined : gt(invitations.id, after),
+        ),
+      )
+      .orderBy(asc(invitations.id))
       .limit(limit)
   }
 

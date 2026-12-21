@@ -1307,6 +1307,10 @@ msgid "This edition sells no tickets to the age band you chose. Read the convent
 msgstr "This edition sells no tickets to the age band you chose. Read the convention's message."
 
 #: src/errors.ts
+msgid "This email address already has an invitation. You can send it again or withdraw it on the team screen."
+msgstr "This email address already has an invitation. You can send it again or withdraw it on the team screen."
+
+#: src/errors.ts
 msgid "This email address already has orders waiting for payment. Pay one of them or wait until it expires."
 msgstr "This email address already has orders waiting for payment. Pay one of them or wait until it expires."
 
@@ -1335,8 +1339,8 @@ msgid "This invitation has expired. Ask the convention's organizers for a new on
 msgstr "This invitation has expired. Ask the convention's organizers for a new one."
 
 #: src/errors.ts
-msgid "This invitation is no longer valid: whoever sent it can no longer grant this access. Ask the convention's organizers for a new one."
-msgstr "This invitation is no longer valid: whoever sent it can no longer grant this access. Ask the convention's organizers for a new one."
+msgid "This invitation is no longer valid. Open the newest invitation email you got, or ask the convention's organizers for a new one."
+msgstr "This invitation is no longer valid. Open the newest invitation email you got, or ask the convention's organizers for a new one."
 
 #: src/errors.ts
 msgid "This invitation link is not valid. Check that you opened the whole link from the email."

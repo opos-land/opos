@@ -125,7 +125,38 @@ export const invitationOutcomeSchema = z.discriminatedUnion('outcome', [
 
 export type InvitationOutcome = z.infer<typeof invitationOutcomeSchema>
 
+/**
+ * Where a pending invitation stands (docs/specs/0034-pending-invitations.md, I3): `expired` once
+ * its days or the access it grants have ended, `sender-not-allowed` while whoever sent it could
+ * not send it now, which leaves its link without effect.
+ */
+export const invitationStateSchema = z.enum(['pending', 'expired', 'sender-not-allowed'])
+
+export type InvitationState = z.infer<typeof invitationStateSchema>
+
+/** An invitation sent and not yet accepted, as the team reads it. */
+export const pendingInvitationSchema = z.object({
+  id: uuid(),
+  email: z.string(),
+  role: z.enum(['head', 'org']),
+  settingsAccess: level,
+  brandingAccess: level,
+  shopConfigAccess: level,
+  /** The end of the access it grants; `null` for none. */
+  expiresAt: timestamp.nullable(),
+  editions: z.array(editionGrantSchema),
+  /** The membership that sent it last, and its account. */
+  sentBy: z.object({ id: uuid(), account: memberAccountSchema }),
+  sentAt: timestamp,
+  /** Until when its link works. */
+  validUntil: timestamp,
+  state: invitationStateSchema,
+})
+
+export type PendingInvitation = z.infer<typeof pendingInvitationSchema>
+
 const membership = z.object({ params: z.object({ membershipId: textId() }) })
+const invitation = z.object({ params: z.object({ invitationId: textId() }) })
 
 export const tenantsContract = {
   current: tenantRoute
@@ -157,7 +188,7 @@ export const tenantsContract = {
         path: '/tenants/current/members',
         successStatus: 201,
         summary:
-          'Invite an organizer by email; needs settings=write and passes anti-escalation. A known account with a confirmed email joins at once',
+          'Invite an organizer by email; needs settings=write and passes anti-escalation. A known account with a confirmed email joins at once; an address whose invitation is pending is refused',
       })
       .input(z.object({ body: inviteMemberSchema }))
       .output(invitationOutcomeSchema),
@@ -177,5 +208,31 @@ export const tenantsContract = {
         summary: 'Remove a member; needs settings=write and passes anti-escalation',
       })
       .input(membership),
+  },
+  invitations: {
+    list: tenantRoute
+      .route({
+        method: 'GET',
+        path: '/tenants/current/invitations',
+        summary: 'The invitations not yet accepted, the newest first; needs settings>=read',
+      })
+      .output(z.array(pendingInvitationSchema)),
+    resend: tenantRoute
+      .route({
+        method: 'POST',
+        path: '/tenants/current/invitations/{invitationId}/resend',
+        summary:
+          'Send an invitation again with a new link, which ends the old one; needs settings=write and passes anti-escalation',
+      })
+      .input(invitation)
+      .output(pendingInvitationSchema),
+    withdraw: tenantRoute
+      .route({
+        method: 'DELETE',
+        path: '/tenants/current/invitations/{invitationId}',
+        successStatus: 204,
+        summary: "Withdraw an invitation; needs settings=write, and a head for a head's",
+      })
+      .input(invitation),
   },
 }

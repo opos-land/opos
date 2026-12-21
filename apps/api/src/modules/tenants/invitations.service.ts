@@ -4,9 +4,13 @@ import {
   type InvitationOutcome,
   type InvitationPreview,
   type InviteMember,
+  type PendingInvitation,
 } from '@opos/contract'
 import { invitationEmail, joinedTeamEmail } from '@opos/i18n/emails'
-import { TenantContextService } from '../../common/als/tenant-context.service'
+import {
+  TenantContextService,
+  type TenantMembership,
+} from '../../common/als/tenant-context.service'
 import { ApiError, notFound } from '../../common/errors/api-error'
 import { postgresConstraint } from '../../common/filters/http-exception.filter'
 import { AccessRepository } from '../../common/permissions/access.repository'
@@ -17,16 +21,17 @@ import { AccountsRepository } from '../accounts/accounts.repository'
 import { AuthAdminClient } from '../auth/auth-admin.client'
 import { MailService } from '../mail/mail.service'
 import { recipientLocale } from '../mail/recipient-locale'
-import { assertMayInvite, type InvitationGrant } from './anti-escalation'
-import { claimsOf, grantFromClaims, grantOf } from './invitation-grant'
+import { assertMayInvite, assertMayManage, type InvitationGrant } from './anti-escalation'
+import { grantFromClaims, grantOf } from './invitation-grant'
 import {
-  type InvitationClaims,
   invitationExpired,
   invitationKey,
-  signInvitation,
+  invitationValidity,
+  signInvitationLink,
+  type VerifiedInvitation,
   verifyInvitation,
 } from './invitation-token'
-import { InvitationsRepository } from './invitations.repository'
+import { InvitationsRepository, type KeptInvitation } from './invitations.repository'
 import { currentActor, lockActor } from './member-lock'
 import { MembersRepository } from './members.repository'
 
@@ -36,15 +41,43 @@ const memberExists = () =>
 const used = () => new ApiError(409, 'invitation.used', 'The invitation has been accepted already')
 
 const revoked = () =>
-  new ApiError(410, 'invitation.revoked', 'The sender of the invitation may no longer grant it')
+  new ApiError(410, 'invitation.revoked', 'The invitation was withdrawn or may not be granted')
+
+const alreadyPending = () =>
+  new ApiError(409, 'invitation.pending', 'The address holds a pending invitation already')
 
 // The invitee's own answer: member.exists is written for the one who sends the invitation.
 const alreadyMember = () =>
   new ApiError(409, 'invitation.already-member', 'The account is already in the team')
 
-/** A membership expiry that has passed by now leaves the invitation nothing to grant. */
-const assertGrantsAccess = (claims: InvitationClaims) => {
-  if (claims.expiresAt && new Date(claims.expiresAt) <= new Date()) throw invitationExpired()
+const emailMismatch = () =>
+  new ApiError(
+    403,
+    'invitation.email-mismatch',
+    "The invitation names another email than the account's confirmed one",
+  )
+
+/** Whether a check of what the sender may do refused, rather than failed. */
+const isRefusal = (error: unknown) => error instanceof ApiError && error.getStatus() === 403
+
+/** Nothing for a refusal of such a check; any other error is thrown on. */
+const orRefused = (error: unknown): undefined => {
+  if (!isRefusal(error)) throw error
+}
+
+/** What an invitation offers its invitee: of a kept one its row, of an older link its token. */
+interface Offer {
+  email: string
+  grant: InvitationGrant
+  /** The membership that sent it. */
+  sentBy: string
+  validUntil: Date
+}
+
+/** Past its own end, or past the end of the access it grants, an invitation offers nothing. */
+const assertStillValid = ({ validUntil, grant }: Offer) => {
+  const now = new Date()
+  if (validUntil <= now || (grant.expiresAt && grant.expiresAt <= now)) throw invitationExpired()
 }
 
 /** Organizer invitations. */
@@ -71,7 +104,8 @@ export class InvitationsService {
   /**
    * `POST /tenants/current/members`, inside the tenant transaction. A known account with a
    * confirmed email joins at once and gets a notification; any other address gets the link to
-   * accept. Both emails go out after the commit.
+   * accept, once: while its invitation is pending another is refused, and one that no longer
+   * stands is replaced. Both emails go out after the commit.
    */
   async invite(body: InviteMember): Promise<InvitationOutcome> {
     const tenant = this.context.tenant()
@@ -83,17 +117,14 @@ export class InvitationsService {
     if (grant.editions.some(({ editionId }) => !existing.has(editionId))) throw notFound('edition')
     // The wait for those editions may outlast the actor's access: the checks read it after them.
     const actor = await currentActor(this.members, membershipId)
-    const actorEditions =
-      actor.role === 'head'
-        ? new Map<string, EditionAccess>()
-        : await this.access.editionRows(actor.id)
-    assertMayInvite(actor, actorEditions, grant)
+    assertMayInvite(actor, await this.editionsOf(actor), grant)
 
     const email = body.email.toLowerCase()
     const account = await this.invitations.confirmedAccount(email)
     if (account) {
       if (await this.invitations.isMember(account.id)) throw memberExists()
       const id = await this.invitations.addMember(tenant.id, account.id, grant)
+      await this.invitations.removeFor(email)
       // After the commit, so the call that may read the sign-up locale holds no transaction.
       this.context.afterCommit(async () =>
         this.mail.sendLinkEmail({
@@ -106,10 +137,64 @@ export class InvitationsService {
       return { outcome: 'added', member: (await this.members.find(id))! }
     }
 
-    const { token, validUntil } = await signInvitation(
-      claimsOf({ tenantId: tenant.id, email, invitedBy: actor.id }, grant),
-      this.key,
-    )
+    const earlier = await this.invitations.pendingFor(email)
+    if (earlier) {
+      const [{ state }] = await this.described([earlier])
+      if (state === 'pending') throw alreadyPending()
+      await this.invitations.remove(earlier.id)
+    }
+    const { validUntil } = await this.send(email, grant, actor)
+    return { outcome: 'invited', email, validUntil: validUntil.toISOString() }
+  }
+
+  /** `GET /tenants/current/invitations`: those not yet accepted, the newest first. */
+  async list(): Promise<PendingInvitation[]> {
+    return this.described(await this.invitations.list())
+  }
+
+  /**
+   * `POST /tenants/current/invitations/:id/resend`: the same access under a new link, sent by the
+   * actor, who must be able to send it now. A new row takes the place of the old one, whose link
+   * ends.
+   */
+  async resend(id: string): Promise<PendingInvitation> {
+    const tenant = this.context.tenant()
+    await this.rateLimiter.consume('invitations', `tenant:${tenant.id}`)
+    const actor = await lockActor(this.members, this.context.membership()!.id)
+    const invitation = await this.invitations.pending(id)
+    if (!invitation) throw notFound('invitation')
+    const { email, grant } = invitation
+    assertMayInvite(actor, await this.editionsOf(actor), grant)
+    if (grant.expiresAt && grant.expiresAt <= new Date()) throw invitationExpired()
+    // Accepted since it was read.
+    if (!(await this.invitations.remove(id))) throw notFound('invitation')
+    const sent = await this.send(email, grant, actor)
+    return (await this.described([(await this.invitations.pending(sent.id))!]))[0]
+  }
+
+  /**
+   * `DELETE /tenants/current/invitations/:id`: its link stops working. It grants nothing, so an org
+   * withdraws whatever another sent, but for the invitation of a head.
+   */
+  async withdraw(id: string): Promise<void> {
+    const actor = await lockActor(this.members, this.context.membership()!.id)
+    const invitation = await this.invitations.pending(id)
+    if (!invitation) throw notFound('invitation')
+    assertMayManage(actor, { id: invitation.id, role: invitation.grant.role })
+    if (!(await this.invitations.remove(id))) throw notFound('invitation')
+  }
+
+  /** Keeps an invitation and sends its link after the commit. */
+  private async send(email: string, grant: InvitationGrant, actor: TenantMembership) {
+    const tenant = this.context.tenant()
+    const validUntil = invitationValidity(grant.expiresAt)
+    const id = await this.invitations.add(tenant.id, {
+      email,
+      grant,
+      sentBy: actor.id,
+      validUntil,
+    })
+    const token = await signInvitationLink({ id, tenantId: tenant.id, validUntil }, this.key)
     this.context.afterCommit(() =>
       this.mail.sendLinkEmail({
         to: email,
@@ -118,7 +203,57 @@ export class InvitationsService {
         link: `${this.panelUrl}/invitation#token=${encodeURIComponent(token)}`,
       }),
     )
-    return { outcome: 'invited', email, validUntil: validUntil.toISOString() }
+    return { id, validUntil }
+  }
+
+  /** What the member holds in each edition; a head needs no rows. */
+  private editionsOf(actor: TenantMembership): Promise<Map<string, EditionAccess>> {
+    return actor.role === 'head'
+      ? Promise.resolve(new Map<string, EditionAccess>())
+      : this.access.editionRows(actor.id)
+  }
+
+  /** The invitations as the team reads them, each with its sender and where it stands. */
+  private async described(kept: [KeptInvitation]): Promise<[PendingInvitation]>
+  private async described(kept: KeptInvitation[]): Promise<PendingInvitation[]>
+  private async described(kept: KeptInvitation[]): Promise<PendingInvitation[]> {
+    const senders = new Map<string, Awaited<ReturnType<InvitationsService['sender']>>>()
+    for (const { sentBy } of kept) {
+      if (!senders.has(sentBy)) senders.set(sentBy, await this.sender(sentBy))
+    }
+    const now = new Date()
+    return kept.map(({ id, email, grant, sentBy, sentAt, validUntil }) => {
+      const sender = senders.get(sentBy)!
+      return {
+        id,
+        email,
+        ...grant,
+        expiresAt: grant.expiresAt?.toISOString() ?? null,
+        sentBy: { id: sentBy, account: sender.account },
+        sentAt: sentAt.toISOString(),
+        validUntil: validUntil.toISOString(),
+        state:
+          validUntil <= now ? 'expired' : sender.maySend(grant) ? 'pending' : 'sender-not-allowed',
+      }
+    })
+  }
+
+  /** The account of a sender, and whether they could send an invitation of `grant` now. */
+  private async sender(membershipId: string) {
+    // The foreign key keeps an invitation's sender in the team: removed, they take it along.
+    const { account } = (await this.members.find(membershipId))!
+    const actor = await currentActor(this.members, membershipId).catch(orRefused)
+    const editions = actor && (await this.editionsOf(actor))
+    const maySend = (grant: InvitationGrant) => {
+      if (!actor || !editions) return false
+      try {
+        assertMayInvite(actor, editions, grant)
+        return true
+      } catch (error) {
+        return orRefused(error) ?? false
+      }
+    }
+    return { account, maySend }
   }
 
   /**
@@ -129,29 +264,24 @@ export class InvitationsService {
    * locks the sender's membership, so a demotion committed meanwhile is seen.
    */
   private async standingGrant(
-    claims: InvitationClaims,
+    { grant, sentBy }: Offer,
     { lock }: { lock: boolean },
   ): Promise<InvitationGrant> {
     try {
-      await (lock ? lockActor : currentActor)(this.members, claims.invitedBy)
-      const grant = grantFromClaims(claims)
+      await (lock ? lockActor : currentActor)(this.members, sentBy)
       const existing = await this.invitations.existingEditions(
         grant.editions.map((e) => e.editionId),
       )
       // The wait for those editions may outlast the sender's access: the checks read it after them.
-      const inviter = await currentActor(this.members, claims.invitedBy)
+      const inviter = await currentActor(this.members, sentBy)
       const standing = {
         ...grant,
         editions: grant.editions.filter(({ editionId }) => existing.has(editionId)),
       }
-      const inviterEditions =
-        inviter.role === 'head'
-          ? new Map<string, EditionAccess>()
-          : await this.access.editionRows(inviter.id)
-      assertMayInvite(inviter, inviterEditions, standing)
+      assertMayInvite(inviter, await this.editionsOf(inviter), standing)
       return standing
     } catch (error) {
-      if (error instanceof ApiError && error.getStatus() === 403) throw revoked()
+      if (isRefusal(error)) throw revoked()
       throw error
     }
   }
@@ -159,19 +289,43 @@ export class InvitationsService {
   /** `POST /invitations/preview`: what the invitation page shows before anyone signs in. */
   async preview(token: string): Promise<InvitationPreview> {
     await this.rateLimiter.consume('invitationPreview', `ip:${this.context.clientAddress()}`)
-    const { claims, jti, validUntil } = await verifyInvitation(token, this.key)
-    return this.context.withTenant(claims.tenantId, async () => {
+    const verified = await verifyInvitation(token, this.key)
+    return this.context.withTenant(verified.tenantId, async () => {
       const tenant = await this.invitations.tenant()
       if (!tenant) throw notFound('tenant')
-      if (await this.invitations.isAccepted(jti)) throw used()
-      assertGrantsAccess(claims)
-      await this.standingGrant(claims, { lock: false })
+      const offer = await this.offer(verified)
+      assertStillValid(offer)
+      await this.standingGrant(offer, { lock: false })
       return {
         tenant: { name: tenant.name },
-        email: claims.email,
-        validUntil: validUntil.toISOString(),
+        email: offer.email,
+        validUntil: offer.validUntil.toISOString(),
       }
     })
+  }
+
+  /**
+   * What the link offers: 409 `invitation.used` once it was accepted, 409
+   * `invitation.already-member` for an `accountId` that joined another way, and 410
+   * `invitation.revoked` for a kept invitation withdrawn, sent again or cleared.
+   */
+  private async offer(
+    { claims, jti, validUntil }: VerifiedInvitation,
+    accountId?: string,
+  ): Promise<Offer> {
+    if (claims) {
+      if (await this.invitations.isAccepted(jti)) throw used()
+      const { email, invitedBy: sentBy } = claims
+      return { email, grant: grantFromClaims(claims), sentBy, validUntil }
+    }
+    return (await this.invitations.pending(jti)) ?? this.gone(jti, accountId)
+  }
+
+  /** Why no row stands for a kept invitation's link. */
+  private async gone(jti: string, accountId?: string): Promise<never> {
+    if (await this.invitations.isAccepted(jti)) throw used()
+    if (accountId && (await this.invitations.isMember(accountId))) throw alreadyMember()
+    throw revoked()
   }
 
   /**
@@ -179,24 +333,23 @@ export class InvitationsService {
    * the invited one. An edition deleted since the invitation went out is skipped.
    */
   async accept(token: string): Promise<AcceptedInvitation> {
-    const { claims, jti } = await verifyInvitation(token, this.key)
-    if ((await this.accounts.confirmedEmail()) !== claims.email) {
-      throw new ApiError(
-        403,
-        'invitation.email-mismatch',
-        "The invitation names another email than the account's confirmed one",
-      )
-    }
+    const verified = await verifyInvitation(token, this.key)
+    const { jti, claims } = verified
+    const confirmedEmail = await this.accounts.confirmedEmail()
     const accountId = this.context.account().id
-    return this.context.withTenant(claims.tenantId, async () => {
+    return this.context.withTenant(verified.tenantId, async () => {
       const tenant = await this.invitations.tenant()
       if (!tenant) throw notFound('tenant')
-      if (await this.invitations.isAccepted(jti)) throw used()
-      assertGrantsAccess(claims)
+      const offer = await this.offer(verified, accountId)
+      if (confirmedEmail !== offer.email) throw emailMismatch()
+      assertStillValid(offer)
       if (await this.invitations.isMember(accountId)) throw alreadyMember()
-      const grant = await this.standingGrant(claims, { lock: true })
+      const grant = await this.standingGrant(offer, { lock: true })
       // The waits in standingGrant may outlast what the invitation grants.
-      assertGrantsAccess(claims)
+      assertStillValid(offer)
+      // After the sender's membership, the order in which the removal of a member locks them too.
+      if (claims) await this.invitations.removeFor(offer.email)
+      else if (!(await this.invitations.remove(jti))) return this.gone(jti, accountId)
       await this.invitations.recordAcceptance(tenant.id, jti)
       try {
         await this.invitations.addMember(tenant.id, accountId, grant)

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import request from 'supertest'
-import { session } from './auth'
+import { session, testEmail } from './auth'
 import { upload } from './files'
 import { pdf, png } from './pictures'
 import {
@@ -13,6 +13,7 @@ import {
   addDocument,
   addEdition,
   addEditionAccess,
+  addInvitation,
   addLinkPreviewImages,
   addLogo,
   addMerchandiseItem,
@@ -68,6 +69,8 @@ export interface Setup {
   question: string
   travelOption: string
   spot: string
+  /** An invitation of an org with no access, sent by the other org. */
+  invitation: string
   customField: string
   merch: Awaited<ReturnType<typeof addMerchandiseItem>>
   ticketType: string
@@ -117,6 +120,14 @@ export const writes: Record<string, (s: Setup) => Request> = {
   'tenants.members.remove': (s) => ({
     method: 'delete',
     path: `/tenants/current/members/${s.otherId}`,
+  }),
+  'tenants.invitations.resend': (s) => ({
+    method: 'post',
+    path: `/tenants/current/invitations/${s.invitation}/resend`,
+  }),
+  'tenants.invitations.withdraw': (s) => ({
+    method: 'delete',
+    path: `/tenants/current/invitations/${s.invitation}`,
   }),
   'editions.create': () => ({
     method: 'post',
@@ -593,6 +604,7 @@ export const memberChanges: Record<string, (s: Setup, ends: Date) => Request> = 
     body: { settingsAccess: 'none' },
   }),
   'tenants.members.remove': (s) => writes['tenants.members.remove']!(s),
+  'tenants.invitations.withdraw': (s) => writes['tenants.invitations.withdraw']!(s),
   'editions.members.put': (s) => ({
     method: 'put',
     path: `/editions/${s.edition}/members/${s.otherId}`,
@@ -662,6 +674,7 @@ export function writeRaces(app: NestExpressApplication) {
     const [travelOption] = await storedRows('edition_travel_options', t.id)
     await addSpots(t.id, edition, 1)
     const [spot] = await storedRows('edition_spots', t.id)
+    const invitation = await addInvitation(t.id, otherId, { email: testEmail('race-invitee') })
     const customField = await addCustomField(t.id, edition)
     const merch = await addMerchandiseItem(t.id, edition, { sized: true, pictures: 1 })
     const ticketType = await addTicketType(t.id, edition)
@@ -698,6 +711,7 @@ export function writeRaces(app: NestExpressApplication) {
       question: String(question!.id),
       travelOption: String(travelOption!.id),
       spot: String(spot!.id),
+      invitation,
       customField,
       merch,
       ticketType,

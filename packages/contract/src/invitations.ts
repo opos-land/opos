@@ -4,8 +4,8 @@ import { accountRoute, publicRoute, timestamp, uuid } from './common'
 /**
  * The token of an organizer invitation, from the link in its email, where it travels after the
  * hash. It reaches the API in a request's body, never in a path or a query, which an access log
- * keeps. The largest invitation inviteMemberSchema accepts signs a token of about 9.8k characters;
- * the limit leaves room for it.
+ * keeps. A token sent before invitations were kept carries all it grants, up to about 9.8k
+ * characters; the limit leaves room for it.
  */
 export const invitationToken = z.string().min(1).max(12288)
 

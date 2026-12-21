@@ -41,6 +41,7 @@ export const errorCodes = [
   'invitation.email-mismatch',
   'invitation.already-member',
   'invitation.revoked',
+  'invitation.pending',
   'edition.slug-taken',
   'edition.active',
   'edition.has-orders',

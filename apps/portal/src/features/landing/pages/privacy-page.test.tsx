@@ -57,6 +57,14 @@ describe('PrivacyPage', () => {
         'This summary is not part of the privacy policy. The privacy policy in force from December 21, 2026 is the Polish text below.',
       )
     })
+    it('writes the day in the reader’s language', () => {
+      i18n.loadAndActivate({ locale: 'pl', messages: {} })
+      try {
+        expect(summary().textContent).toContain('The privacy policy in force from 21 grudnia 2026')
+      } finally {
+        i18n.loadAndActivate({ locale: 'en', messages: {} })
+      }
+    })
   })
 
   describe('the document', () => {

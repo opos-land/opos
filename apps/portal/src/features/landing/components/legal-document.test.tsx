@@ -50,7 +50,9 @@ describe('LegalDocument', () => {
 
     const region = screen.getByRole('region', { name: 'Regulamin' })
     expect(region.getAttribute('lang')).toBe('pl')
-    expect(within(region).getByText('OPOS prowadzi Firma. Napisz na contact@example.test.'))
+    expect(
+      within(region).getByText('OPOS prowadzi Firma. Napisz na contact@example.test.'),
+    ).toBeTruthy()
   })
 
   it('keeps its lists', () => {
@@ -60,6 +62,38 @@ describe('LegalDocument', () => {
       'pierwszy punkt;',
       'drugi punkt.',
     ])
+  })
+
+  it('keeps bold and numbered points, and the text of any other markup, never dropping it', () => {
+    renderWithProviders(
+      <LegalDocument
+        text={'# Regulamin\n\n1. **Ważne** zdanie.\n2. Drugie.\n\n### Ustęp\n\n> Cytat.'}
+        values={{}}
+      />,
+    )
+
+    expect(screen.getByText('Ważne').tagName).toBe('STRONG')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Ważne zdanie.',
+      'Drugie.',
+    ])
+    const region = screen.getByRole('region', { name: 'Regulamin' })
+    expect(region.textContent).toContain('Ustęp')
+    expect(region.textContent).toContain('Cytat.')
+  })
+
+  it('opens another host and an email address as outside links, never as a page of the portal', () => {
+    renderWithProviders(
+      <LegalDocument
+        text={'# Regulamin\n\n[obcy](//evil.example/x) i [poczta](mailto:a@example.test)'}
+        values={{}}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: 'obcy' }).getAttribute('target')).toBe('_blank')
+    expect(screen.getByRole('link', { name: 'poczta' }).getAttribute('href')).toBe(
+      'mailto:a@example.test',
+    )
   })
 
   it('opens a page of the portal in place and another site in a new tab', () => {

@@ -1,5 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CONTACT_EMAIL } from '@opos/contract'
+import { isLocale } from '@opos/i18n'
+import { activeLocale } from '../../../shared/lib/i18n'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { Page } from '../../../shared/ui'
 import { LegalDocument } from '../components/legal-document'
@@ -16,7 +18,10 @@ import { OPERATOR, PRIVACY_POLICY_IN_FORCE_FROM } from '../operator'
 export function PrivacyPage() {
   const { t, i18n } = useLingui()
   usePageTitle(t`Privacy policy`)
-  const inForceFrom = formatInForceFrom(i18n.locale, PRIVACY_POLICY_IN_FORCE_FROM)
+  const inForceFrom = formatInForceFrom(
+    isLocale(i18n.locale) ? i18n.locale : activeLocale(),
+    PRIVACY_POLICY_IN_FORCE_FROM,
+  )
   return (
     <Page
       title={<Trans>Privacy policy</Trans>}

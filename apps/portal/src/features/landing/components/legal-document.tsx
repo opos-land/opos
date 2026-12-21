@@ -15,9 +15,12 @@ export function fillDocument(text: string, values: Record<string, string>): stri
   })
 }
 
-/** A link to a page of the portal stays in it; one to another site opens in a new tab. */
+/**
+ * A link to a page of the portal stays in it; one to another site, a protocol-relative one
+ * included, or to an email address opens as an outside link.
+ */
 const link: Components['a'] = ({ href = '', children }) =>
-  href.startsWith('/') ? (
+  href.startsWith('/') && !href.startsWith('//') ? (
     <Link to={href} className={linkClass}>
       {children}
     </Link>
@@ -31,7 +34,8 @@ const link: Components['a'] = ({ href = '', children }) =>
  * A legal document as it binds: one Markdown file in Polish, approved and changed as a whole, never
  * cut into messages of the catalogs
  * (docs/adr/0201-bind-the-legal-documents-in-polish-under-a-summary-in-plain-language.md). Its own
- * title stands under the page's, and its parts one level lower.
+ * title stands under the page's, and its parts one level lower. Bold, emphasis and lists are kept;
+ * any other markup is reduced to its text, so that no word of the document is lost.
  */
 export function LegalDocument({ text, values }: { text: string; values: Record<string, string> }) {
   const titleId = useId()
@@ -43,11 +47,21 @@ export function LegalDocument({ text, values }: { text: string; values: Record<s
     ),
     h2: ({ children }) => <h3 className="text-heading pt-3">{children}</h3>,
     ul: ({ children }) => <ul className="flex list-disc flex-col gap-2 pl-5">{children}</ul>,
+    ol: ({ children, start }) => (
+      <ol start={start} className="flex list-decimal flex-col gap-2 pl-5">
+        {children}
+      </ol>
+    ),
+    strong: ({ children }) => <strong className="font-bold">{children}</strong>,
     a: link,
   }
   return (
-    <section lang="pl" aria-labelledby={titleId} className="flex flex-col gap-3">
-      <Markdown allowedElements={['h1', 'h2', 'p', 'ul', 'li', 'a']} components={components}>
+    <section lang="pl" aria-labelledby={titleId} className="flex flex-col gap-3 break-words">
+      <Markdown
+        allowedElements={['h1', 'h2', 'p', 'ul', 'ol', 'li', 'a', 'strong', 'em']}
+        unwrapDisallowed
+        components={components}
+      >
         {fillDocument(text, values)}
       </Markdown>
     </section>

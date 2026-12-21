@@ -17,7 +17,7 @@ export function LegalSummary({ children, binding }: { children: ReactNode; bindi
           <Trans>In short</Trans>
         </h2>
       </AlertTitle>
-      <AlertDescription className="flex flex-col gap-3 pt-2">
+      <AlertDescription className="flex flex-col gap-3 pt-2 break-words">
         <ul className="flex list-disc flex-col gap-2 pl-5">{children}</ul>
         <p>{binding}</p>
       </AlertDescription>

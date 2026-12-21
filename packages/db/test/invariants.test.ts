@@ -190,6 +190,87 @@ describe('invariants', () => {
     ).rejects.toThrow(/edition_memberships_edition_fk/)
   })
 
+  describe('a pending invitation', () => {
+    async function convention() {
+      const tenant = await createTenant()
+      const [membership] = await migrator<{ id: string }[]>`
+        select id from tenant_memberships where tenant_id = ${tenant.id}
+      `
+      return { id: tenant.id, membership: membership!.id, edition: await createEdition(tenant.id) }
+    }
+    const send = async (tenantId: string, sender: string, values: Record<string, unknown> = {}) => {
+      const row = {
+        tenant_id: tenantId,
+        email: 'invitee@example.test',
+        role: 'org',
+        sent_by_membership_id: sender,
+        valid_until: '2099-01-01',
+        ...values,
+      }
+      const [sent] = await migrator<{ id: string }[]>`
+        insert into invitations ${migrator(row)} returning id
+      `
+      return sent!.id
+    }
+    const open = (tenantId: string, invitation: string, edition: string) => migrator`
+      insert into invitation_editions (tenant_id, invitation_id, edition_id)
+      values (${tenantId}, ${invitation}, ${edition})
+    `
+
+    it('names a sender and an edition of its own tenant alone', async () => {
+      const a = await convention()
+      const b = await convention()
+
+      await expect(send(a.id, b.membership)).rejects.toThrow(/invitations_sent_by_fk/)
+      const sent = await send(a.id, a.membership)
+      await expect(open(a.id, sent, b.edition)).rejects.toThrow(/invitation_editions_edition_fk/)
+      await expect(open(b.id, sent, b.edition)).rejects.toThrow(/invitation_editions_invitation_fk/)
+    })
+
+    it('is the one of its address in a tenant, the address in lowercase', async () => {
+      const a = await convention()
+      const b = await convention()
+      await send(a.id, a.membership)
+
+      await expect(send(a.id, a.membership)).rejects.toThrow(/invitations_tenant_email_unique/)
+      await expect(send(a.id, a.membership, { email: 'Other@example.test' })).rejects.toThrow(
+        /invitations_email_lowercase/,
+      )
+      await send(b.id, b.membership)
+    })
+
+    it('grants a head no level and no end, as a membership of a head holds none', async () => {
+      const a = await convention()
+
+      await expect(
+        send(a.id, a.membership, { role: 'head', settings_access: 'read' }),
+      ).rejects.toThrow(/invitations_head_holds_no_levels/)
+      await expect(
+        send(a.id, a.membership, { role: 'head', expires_at: '2099-01-01' }),
+      ).rejects.toThrow(/invitations_head_never_expires/)
+    })
+
+    it('goes with its sender, and loses its access to an edition that goes', async () => {
+      const a = await convention()
+      const [org] = await migrator<{ id: string }[]>`
+        insert into tenant_memberships (account_id, tenant_id, role)
+        values (${(await createUser()).id}, ${a.id}, 'org') returning id
+      `
+      const sent = await send(a.id, org!.id)
+      await open(a.id, sent, a.edition)
+
+      await migrator`delete from editions where id = ${a.edition}`
+      const [left] = await migrator<{ invitations: number; editions: number }[]>`
+        select (select count(*)::int from invitations where id = ${sent}) as invitations,
+          (select count(*)::int from invitation_editions where invitation_id = ${sent}) as editions
+      `
+      expect(left).toEqual({ invitations: 1, editions: 0 })
+
+      await migrator`delete from tenant_memberships where id = ${org!.id}`
+      expect(await migrator`select 1 from invitations where id = ${sent}`).toHaveLength(0)
+    })
+  })
+
   it('moves updated_at on every update', async () => {
     const tenant = await createTenant()
 

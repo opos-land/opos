@@ -1726,6 +1726,44 @@ describe('db:seed head of two conventions', () => {
   })
 })
 
+describe('db:seed invitations', () => {
+  it(
+    'invites two addresses to Convention A, one of them long ago',
+    { timeout: 120_000 },
+    async () => {
+      const run = runSeed('local')
+      expect(run.status, run.stderr).toBe(0)
+
+      const rows = await migrator<
+        { email: string; pending: boolean; edition: string; tickets_access: string }[]
+      >`
+        select i.email, i.valid_until > now() as pending, e.slug as edition, g.tickets_access
+        from invitations i
+        join tenants t on t.id = i.tenant_id and t.slug = 'convention-a'
+        join invitation_editions g on g.invitation_id = i.id
+        join editions e on e.id = g.edition_id
+        where i.email like '%@convention-a.test'
+        order by i.email
+      `
+
+      expect(rows).toEqual([
+        {
+          email: 'invited@convention-a.test',
+          pending: true,
+          edition: '2026',
+          tickets_access: 'write',
+        },
+        {
+          email: 'unanswered@convention-a.test',
+          pending: false,
+          edition: '2026',
+          tickets_access: 'read',
+        },
+      ])
+    },
+  )
+})
+
 // The admin of the demo data: two-factor authentication on, and the role bound to that factor, so
 // the admin application has someone to sign in. On the local stack alone: the demo password and
 // recovery codes are public, so on the shared Dev anyone could take such an account over, and a

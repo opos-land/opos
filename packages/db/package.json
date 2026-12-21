@@ -32,7 +32,7 @@
     "postgres": "catalog:"
   },
   "devDependencies": {
-    "@aws-sdk/client-s3": "^3.1186.0",
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@opos/eslint-config": "workspace:*",
     "@opos/tsconfig": "workspace:*",
     "@types/node": "catalog:",

@@ -102,6 +102,8 @@ describe('mayResend', () => {
     expect(mayResend(actor(), edition({ ticketsAccess: 'read' }), now)).toBe(true)
     expect(mayResend(actor(), edition({ ticketsAccess: 'write' }), now)).toBe(false)
     expect(mayResend(actor(), edition({ programAccess: 'read' }), now)).toBe(false)
+    expect(mayResend(actor(), edition({ websiteContentAccess: 'read' }), now)).toBe(false)
+    expect(mayResend(actor(), edition({ editionPageAccess: 'read' }), now)).toBe(false)
     expect(mayResend(actor(), sent({ role: 'head' }), now)).toBe(false)
     expect(mayResend(actor({ settings: 'read' }), sent(), now)).toBe(false)
   })
@@ -119,6 +121,10 @@ describe('opensEdition', () => {
     const tickets = sent({ editions: [{ editionId: 'edition-1', ...none, ticketsAccess: 'read' }] })
     expect(opensEdition(tickets, 'edition-1')).toBe(true)
     expect(opensEdition(tickets, 'edition-2')).toBe(false)
+    const page = sent({
+      editions: [{ editionId: 'edition-1', ...none, editionPageAccess: 'read' }],
+    })
+    expect(opensEdition(page, 'edition-1')).toBe(true)
     expect(opensEdition(sent({ role: 'head' }), 'edition-2')).toBe(true)
     // The programme is hidden in the panel and opens no edition by itself.
     const program = sent({ editions: [{ editionId: 'edition-1', ...none, programAccess: 'read' }] })

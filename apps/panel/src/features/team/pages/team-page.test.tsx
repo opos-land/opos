@@ -289,7 +289,7 @@ describe('the invitations of the team', () => {
     const orphan = await row(/orphan@x.test/)
     expect(within(orphan).getByText('not working')).toBeDefined()
     expect(
-      within(orphan).getByText('Whoever sent it can no longer grant this access.'),
+      within(orphan).getByText('Whoever sent this invitation can no longer grant this access.'),
     ).toBeDefined()
   })
 
@@ -336,6 +336,26 @@ describe('the invitations of the team', () => {
 
     await vi.waitFor(() => expect(screen.queryByRole('region', { name: 'Invitations' })).toBeNull())
     expect(withdraw.mock.calls[0]![0]).toEqual({ params: { invitationId: 'i-new@x.test' } })
+  })
+
+  it.each([
+    ['sent again', resend, ['Send again']],
+    ['withdrawn', withdraw, ['Withdraw', 'Withdraw']],
+  ] as const)('are read anew when one is refused to be %s', async (_, write, presses) => {
+    access.settings = 'write'
+    invited.mockResolvedValue([sent('new@x.test')])
+    write.mockRejectedValue(new Error('gone'))
+    const user = userEvent.setup()
+    view()
+
+    const [first, confirm] = presses
+    await user.click(within(await row(/new@x.test/)).getByRole('button', { name: first }))
+    if (confirm) {
+      const dialog = await screen.findByRole('alertdialog')
+      await user.click(within(dialog).getByRole('button', { name: confirm }))
+    }
+
+    await vi.waitFor(() => expect(invited).toHaveBeenCalledTimes(2))
   })
 
   it('say that they could not be read', async () => {

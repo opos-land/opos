@@ -23,8 +23,8 @@ export function InvitationValidity({
           <Badge variant="destructive" className="ml-2">
             <Trans context="an invitation">not working</Trans>
           </Badge>
-          <span className="text-muted-foreground block text-xs">
-            <Trans>Whoever sent it can no longer grant this access.</Trans>
+          <span className="text-muted-foreground block max-w-xs text-xs whitespace-normal">
+            <Trans>Whoever sent this invitation can no longer grant this access.</Trans>
           </span>
         </>
       )}

@@ -16,6 +16,7 @@ import { useCurrentTenant, useTenantTime } from '../../tenants'
 import { canManage, memberName } from '../model/member'
 import { LevelText } from './level-text'
 import { BrandingLabel, SettingsLabel, ShopLabel } from './permission-labels'
+import { RoleText } from './role-text'
 
 /**
  * The team, one row per membership. Where the panel offers a change (`canManage`), the whole row
@@ -84,7 +85,7 @@ export function MembersTable({
               </TableHead>
               <TableCell>{publicName(i18n, member.account)}</TableCell>
               <TableCell>
-                {member.role === 'head' ? <Trans>Head organizer</Trans> : <Trans>Organizer</Trans>}
+                <RoleText role={member.role} />
               </TableCell>
               <TableCell>
                 <LevelText role={member.role} level={member.settingsAccess} />

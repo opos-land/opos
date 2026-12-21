@@ -92,8 +92,9 @@ export function InviteForm() {
     onSuccess: async () => {
       form.reset(blank())
       await queryClient.invalidateQueries({ queryKey: membersKey(api) })
-      await queryClient.invalidateQueries({ queryKey: invitationsKey(api) })
     },
+    // After a refusal too: it may name an invitation another org sent since the list was read.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: invitationsKey(api) }),
   })
 
   const submit = form.handleSubmit((values) => {

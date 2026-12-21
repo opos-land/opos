@@ -1853,10 +1853,9 @@ msgstr "Wydano {when}, skaner: {by}"
 msgid "Handed out {when} in the panel"
 msgstr "Wydano {when} w panelu"
 
-#: src/features/team/components/invitations-section.tsx
 #: src/features/team/components/invite-form.tsx
 #: src/features/team/components/member-form.tsx
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/role-text.tsx
 #: src/features/tenants/pages/tenant-picker-page.tsx
 msgid "Head organizer"
 msgstr "Główny organizator"
@@ -2979,10 +2978,9 @@ msgstr "Zamówienia do wyjaśnienia"
 msgid "Orders the scanner handed out last"
 msgstr "Zamówienia ostatnio wydane przez skaner"
 
-#: src/features/team/components/invitations-section.tsx
 #: src/features/team/components/invite-form.tsx
 #: src/features/team/components/member-form.tsx
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/role-text.tsx
 #: src/features/tenants/pages/tenant-picker-page.tsx
 msgid "Organizer"
 msgstr "Organizator"
@@ -5833,8 +5831,8 @@ msgid "Whoever holds the verification link sees the edition’s page and walks t
 msgstr "Każdy, kto ma link weryfikacyjny, widzi stronę edycji i przechodzi przez sklep aż do Podsumowania bez logowania, choć sklep nie jest otwarty. Przekaż go temu, kto weryfikuje sklep, na przykład dostawcy płatności. Nic się przez niego nie zamawia."
 
 #: src/features/team/components/invitation-validity.tsx
-msgid "Whoever sent it can no longer grant this access."
-msgstr "Osoba, która je wysłała, nie może już przyznać tego dostępu."
+msgid "Whoever sent this invitation can no longer grant this access."
+msgstr "Osoba, która wysłała to zaproszenie, nie może już przyznać tego dostępu."
 
 #: src/features/shop/components/verification-link-section.tsx
 msgid "Whoever was handed the link loses it, and no screen brings it back."

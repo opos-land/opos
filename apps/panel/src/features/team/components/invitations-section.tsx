@@ -26,6 +26,7 @@ import { memberName } from '../model/member'
 import { InvitationValidity } from './invitation-validity'
 import { LevelText } from './level-text'
 import { BrandingLabel, SettingsLabel, ShopLabel } from './permission-labels'
+import { RoleText } from './role-text'
 
 /**
  * The invitations nobody has accepted yet (docs/specs/0034-pending-invitations.md), shown while
@@ -115,7 +116,7 @@ function InvitationRow({ invitation, writes }: { invitation: PendingInvitation; 
         </span>
       </TableHead>
       <TableCell>
-        {role === 'head' ? <Trans>Head organizer</Trans> : <Trans>Organizer</Trans>}
+        <RoleText role={role} />
       </TableCell>
       <TableCell>
         <LevelText role={role} level={invitation.settingsAccess} />
@@ -131,7 +132,7 @@ function InvitationRow({ invitation, writes }: { invitation: PendingInvitation; 
       </TableCell>
       {writes && (
         <TableCell>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {mayResend(access, invitation) && (
               <Button
                 variant="outline"

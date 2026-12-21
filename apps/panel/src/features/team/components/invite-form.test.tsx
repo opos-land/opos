@@ -100,7 +100,12 @@ describe('InviteForm', () => {
     })
   })
 
-  it('has the list of invitations read anew once one is sent', async () => {
+  // Refused, the address has an invitation this list may not hold yet.
+  it.each([
+    ['sent', () => invite],
+    ['refused', () => invite.mockRejectedValue(new Error('pending'))],
+  ])('has the list of invitations read anew once one is %s', async (_, answer) => {
+    answer()
     const user = userEvent.setup()
     setEditions([])
     const { client } = renderWithProviders(<InviteForm />)

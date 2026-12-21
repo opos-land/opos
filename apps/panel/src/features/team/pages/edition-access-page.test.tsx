@@ -137,6 +137,8 @@ describe('EditionAccessPage', () => {
         websiteContentAccess: 'none',
       },
     })
+    // The invitations the member sent may no longer work, or work again.
+    await vi.waitFor(() => expect(invited).toHaveBeenCalledTimes(2))
   })
 
   it('shows an organizer with no public name as Anon', async () => {
@@ -215,5 +217,13 @@ describe('the invitations to an edition', () => {
     await vi.waitFor(() => expect(invited).toHaveBeenCalled())
 
     expect(screen.queryByRole('region', { name: 'Invited' })).toBeNull()
+  })
+
+  it('say that they could not be read', async () => {
+    invited.mockRejectedValue(new Error('down'))
+    view()
+
+    const section = await screen.findByRole('region', { name: 'Invited' })
+    expect(within(section).getByRole('alert')).toBeDefined()
   })
 })

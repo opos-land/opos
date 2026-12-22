@@ -9,7 +9,7 @@ The privacy policy and the platform's terms were pages of the portal written lik
 each paragraph and each point a message of the catalogs, its English the source and its Polish a
 translation of that one message
 ([localization](../ARCHITECTURE.md#localization)). The people who run OPOS approve both texts as
-the texts in force ([0198](0198-name-the-business-that-runs-opos-in-its-privacy-policy.md)).
+the texts in force ([0199](0199-name-the-business-that-runs-opos-in-its-privacy-policy.md)).
 
 A legal document is approved, versioned and changed as one text. Split into messages, its Polish
 follows the English sentence by sentence where a Polish legal text is drafted on its own; a changed

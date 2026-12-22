@@ -146,6 +146,12 @@ jobs:
             git switch --quiet --orphan release
           fi
           mkdir -p "$RELEASE_PATH"
+          # ci's release of the commit the branch already names leaves it, so that it never takes
+          # back the mark of a release by hand that Argo CD may not have synced yet
+          if [ -z "$ATTEMPT" ] && grep -qxF "    targetRevision: $COMMIT" "$RELEASE_PATH/application.yaml" 2>/dev/null; then
+            echo "::notice::release/dev already names $COMMIT"
+            exit 0
+          fi
           cp "$RUNNER_TEMP/application.yaml" "$RELEASE_PATH/application.yaml"
           git add "$RELEASE_PATH/application.yaml"
           if git diff --cached --quiet; then

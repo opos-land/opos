@@ -162,7 +162,11 @@ jobs:
           RELEASE_PATH: ${{ vars.RELEASE_PATH }}
           ATTEMPT: ${{ inputs.attempt }}
         run: |
-          ENVIRONMENT=production node scripts/release-pin.mjs > "$RUNNER_TEMP/application.yaml"
+          ENVIRONMENT=production node scripts/release-pin.mjs > "$RUNNER_TEMP/generated.yaml"
+          # A rollback's generator is its commit's, which may predate the mark of a release by
+          # hand: the copy of the script at the head of main, which runs this release, marks it
+          git show "$GITHUB_SHA:scripts/release-pin.mjs" > "$RUNNER_TEMP/release-pin.mjs"
+          node "$RUNNER_TEMP/release-pin.mjs" mark < "$RUNNER_TEMP/generated.yaml" > "$RUNNER_TEMP/application.yaml"
           # git pushes through gh, which reads the App's token from GH_TOKEN; the commit is the
           # App's bot user's
           gh auth setup-git
@@ -177,6 +181,12 @@ jobs:
             git switch --quiet --orphan release
           fi
           mkdir -p "$RELEASE_PATH"
+          # ci's release of the commit the branch already names leaves it, so that it never takes
+          # back the mark of a release by hand that Argo CD may not have synced yet
+          if [ -z "$ATTEMPT" ] && grep -qxF "    targetRevision: $COMMIT" "$RELEASE_PATH/application.yaml" 2>/dev/null; then
+            echo "::notice::release/production already names $COMMIT"
+            exit 0
+          fi
           cp "$RUNNER_TEMP/application.yaml" "$RELEASE_PATH/application.yaml"
           git add "$RELEASE_PATH/application.yaml"
           if git diff --cached --quiet; then

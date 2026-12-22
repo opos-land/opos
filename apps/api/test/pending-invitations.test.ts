@@ -26,7 +26,6 @@ import {
   closeTenantDb,
   deleteCreatedTenants,
   deleteEdition,
-  holdOpen,
   member,
   type Member,
   openTransaction,
@@ -465,10 +464,15 @@ describe('sending an invitation again', () => {
     await removal.sql`delete from invitations where id = ${id}`
 
     const pending = resend(head, id).then((res) => res)
-    const waited = await untilBlocked(removal.sql, pending, 'row', soon.getTime() - Date.now())
-    const intime = Date.now() < soon.getTime()
-    await sleep(soon.getTime() - Date.now() + 200)
-    await removal.rollback()
+    let waited: boolean
+    let intime: boolean
+    try {
+      waited = await untilBlocked(removal.sql, pending, 'row', soon.getTime() - Date.now())
+      intime = Date.now() < soon.getTime()
+      await sleep(soon.getTime() - Date.now() + 200)
+    } finally {
+      await removal.rollback()
+    }
 
     const res = await pending
     expect(waited && intime, 'the resend waits for the removal before the access ends').toBe(true)
@@ -535,16 +539,17 @@ describe('accepting an invitation that is kept', () => {
     const email = newAddress()
     const id = await addInvitation(t.id, headId, { email })
     const invitee = await registered(email)
-    const commit = await holdOpen((sql) => sql`delete from invitations where id = ${id}`)
+    const withdrawal = await openTransaction()
+    await withdrawal.sql`delete from invitations where id = ${id}`
 
-    let settled = false
-    const pending = accept(await linkOf(id), invitee.token)
-      .then((res) => res)
-      .finally(() => (settled = true))
-    await sleep(500)
-    // Read before the commit and asserted after it, so a failure leaves no transaction open.
-    const waited = !settled
-    await commit()
+    const pending = accept(await linkOf(id), invitee.token).then((res) => res)
+    // Asserted after the commit, so a failure leaves no transaction open.
+    let waited: boolean
+    try {
+      waited = await untilBlocked(withdrawal.sql, pending, 'row')
+    } finally {
+      await withdrawal.commit()
+    }
 
     const res = await pending
     expect(waited, 'the acceptance waits for the withdrawal').toBe(true)
@@ -558,15 +563,16 @@ describe('accepting an invitation that is kept', () => {
   ])('leaves nothing to a %s that waits for it', async (_, write) => {
     const id = await addInvitation(t.id, headId, { email: newAddress() })
     // What an acceptance does to the row, held open.
-    const commit = await holdOpen((sql) => sql`delete from invitations where id = ${id}`)
+    const acceptance = await openTransaction()
+    await acceptance.sql`delete from invitations where id = ${id}`
 
-    let settled = false
-    const pending = write(head, id)
-      .then((res) => res)
-      .finally(() => (settled = true))
-    await sleep(500)
-    const waited = !settled
-    await commit()
+    const pending = write(head, id).then((res) => res)
+    let waited: boolean
+    try {
+      waited = await untilBlocked(acceptance.sql, pending, 'row')
+    } finally {
+      await acceptance.commit()
+    }
 
     const res = await pending
     expect(waited, 'the write waits for the acceptance').toBe(true)
@@ -583,26 +589,58 @@ describe('accepting an invitation that is kept', () => {
     await acceptance.sql`delete from invitations where id = ${id}`
 
     const adding = invite(writer, { email }).then((res) => res)
-    await sleep(500)
-    const joined = await acceptance.sql`
-      insert into tenant_memberships (account_id, tenant_id, role)
-      values (${invitee.id}, ${t.id}, 'org')`.then(
-      () => 'joined',
-      (error: unknown) => String(error),
-    )
-    await (joined === 'joined' ? acceptance.commit() : acceptance.rollback())
+    let waited: boolean
+    let joined = 'not tried'
+    try {
+      waited = await untilBlocked(acceptance.sql, adding, 'row')
+      joined = await acceptance.sql`
+        insert into tenant_memberships (account_id, tenant_id, role)
+        values (${invitee.id}, ${t.id}, 'org')`.then(
+        () => 'joined',
+        (error: unknown) => String(error),
+      )
+    } finally {
+      await (joined === 'joined' ? acceptance.commit() : acceptance.rollback())
+    }
 
     const res = await adding
+    expect(waited, 'the org waits for the acceptance').toBe(true)
     expect(joined).toBe('joined')
     expect(res.status).toBe(409)
     expect(res.body).toMatchObject({ code: 'member.exists' })
   })
 
-  it('takes a link sent before invitations were kept, and drops the kept one of its address', async () => {
+  it('answers 410 when the invitation ends while it waits, and keeps it', async () => {
     const email = newAddress()
     const invitee = await registered(email)
-    await addInvitation(t.id, headId, { email })
-    const { token } = await signInvitation(
+    const soon = new Date(Date.now() + 2000)
+    const id = await addInvitation(t.id, headId, { email, validUntil: soon })
+    const token = await linkOf(id)
+    // A removal of the row that is given up in the end.
+    const removal = await openTransaction()
+    await removal.sql`delete from invitations where id = ${id}`
+
+    const pending = accept(token, invitee.token).then((res) => res)
+    let waited: boolean
+    let intime: boolean
+    try {
+      waited = await untilBlocked(removal.sql, pending, 'row', soon.getTime() - Date.now())
+      intime = Date.now() < soon.getTime()
+      await sleep(soon.getTime() - Date.now() + 200)
+    } finally {
+      await removal.rollback()
+    }
+
+    const res = await pending
+    expect(waited && intime, 'the acceptance waits for the removal before the end').toBe(true)
+    expect(res.status).toBe(410)
+    expect(res.body).toMatchObject({ code: 'invitation.expired' })
+    expect((await storedRows('invitations', t.id)).map((row) => row.id)).toEqual([id])
+    expect(await storedMembership(t.id, invitee.id)).toBeUndefined()
+  })
+
+  const legacyLink = (email: string, invitedBy: string) =>
+    signInvitation(
       {
         tenantId: t.id,
         email,
@@ -614,10 +652,16 @@ describe('accepting an invitation that is kept', () => {
         },
         editionPermissions: [],
         expiresAt: null,
-        invitedBy: headId,
+        invitedBy,
       },
       key,
     )
+
+  it('takes a link sent before invitations were kept, and drops the kept one of its address', async () => {
+    const email = newAddress()
+    const invitee = await registered(email)
+    await addInvitation(t.id, headId, { email })
+    const { token } = await legacyLink(email, headId)
 
     await preview(token).expect(200)
     await accept(token, invitee.token).expect(201)
@@ -628,6 +672,32 @@ describe('accepting an invitation that is kept', () => {
       expect(res.status).toBe(409)
       expect(res.body).toMatchObject({ code: 'invitation.used' })
     }
+  })
+
+  // docs/specs/0034-pending-invitations.md, I5: only a head ends a head's invitation.
+  it("refuses an org's link sent before invitations were kept while a head's invitation stands", async () => {
+    const email = newAddress()
+    const invitee = await registered(email)
+    const id = await addInvitation(t.id, headId, { email, role: 'head' })
+    const { token } = await legacyLink(email, writerId)
+
+    expect((await accept(token, invitee.token).expect(410)).body).toMatchObject({
+      code: 'invitation.revoked',
+    })
+    expect((await storedRows('invitations', t.id)).map((row) => row.id)).toEqual([id])
+    expect(await storedMembership(t.id, invitee.id)).toBeUndefined()
+  })
+
+  it("lets a head's link sent before invitations were kept end a head's invitation", async () => {
+    const email = newAddress()
+    const invitee = await registered(email)
+    await addInvitation(t.id, headId, { email, role: 'head' })
+    const { token } = await legacyLink(email, headId)
+
+    await accept(token, invitee.token).expect(201)
+
+    expect(await listed()).toEqual([])
+    expect(await storedMembership(t.id, invitee.id)).toMatchObject({ role: 'org' })
   })
 })
 

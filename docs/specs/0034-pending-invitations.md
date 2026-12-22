@@ -30,7 +30,7 @@ one use, the confirmed email address, and a confirmed account joining at once.
 | I6  | An org who could send an invitation now with the same access sends it again, pending or not. They become its sender, it is valid 7 days from then, only the newest link works, and it counts to the 20 an hour. Access that has ended is not sent again.                                                                                              |
 | I7  | Removing its sender from the team, or the sender deleting the account, removes the invitation; the removal's modal says so. An edition deleted leaves the invitation without its access there.                                                                                                                                                        |
 | I8  | An invitation is deleted once accepted, once withdrawn, once its address joins the team another way, and 30 days after it expired.                                                                                                                                                                                                                    |
-| I9  | A link sent before this feature works until its own 7 days end; its invitation is not listed and cannot be withdrawn.                                                                                                                                                                                                                                 |
+| I9  | A link sent before this feature works until its own 7 days end; its invitation is not listed and cannot be withdrawn. An org's such link joins no one while a head's invitation to its address is pending (I5).                                                                                                                                       |
 
 ## Shape
 
@@ -128,7 +128,8 @@ Integration, in `packages/db/test` and `apps/api/test`:
 - Accepting deletes the invitation and its address, and the link then answers `invitation.used`; an
   address that joins at once loses its invitation; the job deletes at 30 days and not before (I8).
 - A withdrawal and an acceptance at the same moment: one succeeds.
-- A token sent before the feature is previewed and accepted (I9).
+- A token sent before the feature is previewed and accepted; an org's is refused while a head's
+  invitation to its address is pending (I9).
 
 Panel: the sections, their states, the actions by permission, the modal and the notifications.
 

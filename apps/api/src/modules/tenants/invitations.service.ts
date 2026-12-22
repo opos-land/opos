@@ -361,8 +361,15 @@ export class InvitationsService {
       // The waits in standingGrant may outlast what the invitation grants.
       assertStillValid(offer)
       // After the sender's membership, the order in which the removal of a member locks them too.
-      if (claims) await this.invitations.removeFor(offer.email)
-      else if (!(await this.invitations.remove(jti))) return this.gone(jti, accountId)
+      if (claims) {
+        // Only a head ends a head's invitation that stands, as when an org adds its address.
+        const pending = await this.standing(await this.invitations.pendingFor(offer.email))
+        const sender = await currentActor(this.members, offer.sentBy)
+        if (pending?.role === 'head' && sender.role !== 'head') throw revoked()
+        await this.invitations.removeFor(offer.email)
+      } else if (!(await this.invitations.remove(jti))) return this.gone(jti, accountId)
+      // The wait for the removal may outlast it too; a refusal now rolls the removal back.
+      assertStillValid(offer)
       await this.invitations.recordAcceptance(tenant.id, jti)
       try {
         await this.invitations.addMember(tenant.id, accountId, grant)

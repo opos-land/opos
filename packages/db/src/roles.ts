@@ -68,4 +68,15 @@ export async function applyRoles(
     drop event trigger if exists ensure_rls;
     drop function if exists public.rls_auto_enable();
   `)
+
+  // With the Data API off, Supabase keeps PostgREST running against a schema that does not exist,
+  // which logs an error at every reload; an empty schema it loads instead exposes nothing. Set here,
+  // and not by a migration, so a restored dump, which holds neither, and a reset from the dashboard
+  // get it back at the next run (docs/adr/0203-point-postgrest-at-an-empty-schema-while-the-data-api-is-off.md).
+  // PostgREST rereads its configuration and its schema cache once the transaction commits.
+  await sql.unsafe(`
+    create schema if not exists pgrst_no_exposed_schemas;
+    alter role authenticator set pgrst.db_schemas = 'pgrst_no_exposed_schemas';
+    notify pgrst;
+  `)
 }

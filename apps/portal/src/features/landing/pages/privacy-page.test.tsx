@@ -54,13 +54,13 @@ describe('PrivacyPage', () => {
 
     it('says it binds nothing, and that the policy in force is the Polish text, from its day', () => {
       expect(summary().textContent).toContain(
-        'This summary is not part of the privacy policy. The privacy policy in force from December 21, 2026 is the Polish text below.',
+        'This summary is not part of the privacy policy. The privacy policy in force from December 22, 2026 is the Polish text below.',
       )
     })
     it('writes the day in the reader’s language', () => {
       i18n.loadAndActivate({ locale: 'pl', messages: {} })
       try {
-        expect(summary().textContent).toContain('The privacy policy in force from 21 grudnia 2026')
+        expect(summary().textContent).toContain('The privacy policy in force from 22 grudnia 2026')
       } finally {
         i18n.loadAndActivate({ locale: 'en', messages: {} })
       }
@@ -81,6 +81,31 @@ describe('PrivacyPage', () => {
     })
 
     // The policy states what PRODUCT.md 10 states about two-factor authentication.
+    // docs/specs/0034-pending-invitations.md, I1, I2, I7 and I8.
+    it('says what an invitation to a team keeps, who sees it and for how long', () => {
+      const text = policy()
+
+      expect(text).toContain(
+        'Gdy ktoś zaprasza cię do zespołu konwentu: twój adres e-mail, uprawnienia, które masz dostać, i to, kto cię zaprosił.',
+      )
+      expect(text).toContain(
+        'Zaproszenie do zespołu konwentu, lit. f: prawnie uzasadniony interes konwentu w budowaniu zespołu.',
+      )
+      expect(text).toContain(
+        'Zaproszenie do zespołu konwentu widzą organizatorzy, którzy mają wgląd w ten zespół. Kto otworzy link z zaproszenia, zobaczy adres e-mail, na który je wysłano.',
+      )
+      expect(text).toContain(
+        'Zaproszenie do zespołu konwentu wraz z adresem e-mail i uprawnieniami: do jego przyjęcia albo wycofania, a jeśli wygaśnie – jeszcze przez 30 dni. Zaproszenie zawieszonego konwentu może zostać dłużej: do przywrócenia albo usunięcia konwentu.',
+      )
+      expect(text).not.toContain('niczego nie zapisuje')
+    })
+
+    it('lists the invitations you sent among what goes with a deleted account', () => {
+      expect(policy()).toContain(
+        'członkostwa w zespołach konwentów oraz wysłane przez ciebie zaproszenia, których nikt jeszcze nie przyjął',
+      )
+    })
+
     it('says what two-factor authentication stores, and that only hashes of the recovery codes stay', () => {
       const text = policy()
 
@@ -318,7 +343,7 @@ describe('PrivacyPage', () => {
     })
 
     it('says from when the policy is in force', () => {
-      expect(policy()).toContain('Ta polityka obowiązuje od 21 grudnia 2026 r.')
+      expect(policy()).toContain('Ta polityka obowiązuje od 22 grudnia 2026 r.')
     })
 
     it('links the supervisory authority and the maps’ own policy in a new tab', () => {

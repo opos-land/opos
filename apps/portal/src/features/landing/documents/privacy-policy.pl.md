@@ -14,6 +14,7 @@ Wyjątkiem są dane z zamówień: administratorem danych zamówienia jest konwen
 - To, co robisz na platformie: edycje, na które się zapisujesz, punkty programu, które polubisz, i opinie, które wystawiasz.
 - Gdy kupujesz akredytacje: adres e-mail podany w zamówieniu, zawartość zamówienia, odpowiedzi w polach dodatkowych edycji, zaakceptowane zgody oraz treść wysłanych wiadomości e-mail. Przechowujemy też imię (lub pseudonim) i przedział wiekowy posiadacza akredytacji. Dane płatności zostają u dostawcy płatności konwentu; OPOS przechowuje tylko kwotę, czas i identyfikator płatności nadany przez dostawcę.
 - Gdy współorganizujesz konwent: twoje członkostwo w jego zespole i twoje uprawnienia.
+- Gdy ktoś zaprasza cię do zespołu konwentu: twój adres e-mail, uprawnienia, które masz dostać, i to, kto cię zaprosił.
 
 ## Po co je przechowujemy
 
@@ -27,6 +28,7 @@ Każdy cel przetwarzania ma podstawę w art. 6 ust. 1 rozporządzenia Parlamentu
 - Profil, nazwa publiczna i awatar, zapisy na edycje, plan, polubienia i opinie, lit. b: umowa.
 - Wiadomości e-mail, których wymaga twoje konto, lit. b: umowa.
 - Członkostwo w zespole konwentu i twoje uprawnienia, lit. b: umowa.
+- Zaproszenie do zespołu konwentu, lit. f: prawnie uzasadniony interes konwentu w budowaniu zespołu.
 - Zamówienia, które przetwarzamy w imieniu konwentu, podstawa samego konwentu, czyli lit. b (umowa sprzedaży) i lit. c (jego obowiązki podatkowe i rachunkowe).
 - Rozpatrywanie zgłoszeń profili, lit. f: nasz prawnie uzasadniony interes, czyli bezpieczeństwo użytkowników i zgodność profili z regulaminem.
 - Logi serwera, zgłoszenia błędów, kopie zapasowe i zapis użytego kodu odzyskiwania, lit. f: nasz prawnie uzasadniony interes, czyli bezpieczeństwo i ciągłość działania platformy.
@@ -47,6 +49,7 @@ W sprawie danych z zamówienia możesz pisać do konwentu albo do nas; przekaże
 ## Kto je widzi
 
 - Konwent widzi zapisy na swoje edycje i złożone na nie zamówienia. Konwenty są od siebie odizolowane: żaden nie widzi danych innego.
+- Zaproszenie do zespołu konwentu widzą organizatorzy, którzy mają wgląd w ten zespół. Kto otworzy link z zaproszenia, zobaczy adres e-mail, na który je wysłano.
 - Liczba polubień punktu programu jest publiczna. To, kto go polubił, nie jest nikomu pokazywane.
 - Opinia pokazuje twoją nazwę publiczną albo „anonimowo”, jeśli tak wybierzesz. Anonimowość obowiązuje wobec organizatorów, prelegentów i innych użytkowników: to, kto napisał opinię, sprawdzają tylko administratorzy OPOS, gdy wymaga tego zgłoszenie. Komentarz do niej jest publiczny albo widoczny tylko dla prelegentów punktu programu, zależnie od twojego wyboru.
 - Opublikowany profil czyta każdy, bez logowania: twoją nazwę publiczną, twój awatar i to, co profil zawiera. Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy profil jest opublikowany. Twoja nazwa publiczna pokazuje się na profilu, a gdy jesteś prelegentem, także w programie; twoje imię i nazwisko nie pokazują się nigdzie.
@@ -93,14 +96,14 @@ Gdy strona OPOS albo serwer za nią zawiedzie, błąd jest nam zgłaszany: co za
 - Skrót kodu odzyskiwania, który został użyty: jako zapis, do usunięcia konta.
 - Zgłoszenie profilu: do dwunastu miesięcy po jego zamknięciu albo do usunięcia konta, którego profilu dotyczyło.
 - Zamówienia są dokumentacją sprzedaży konwentów: przechowujemy je w imieniu konwentów przez co najmniej pięć lat od zakończenia ich edycji i zostają po usunięciu konta z tym samym adresem e-mail.
-- Zaproszenie do zespołu konwentu niczego nie zapisuje, dopóki nie zostanie przyjęte: zaproszony adres e-mail jest zawarty wyłącznie w wysłanym na niego linku.
+- Zaproszenie do zespołu konwentu wraz z adresem e-mail i uprawnieniami: do jego przyjęcia albo wycofania, a jeśli wygaśnie – jeszcze przez 30 dni. Zaproszenie zawieszonego konwentu może zostać dłużej: do przywrócenia albo usunięcia konwentu.
 - Kopie zapasowe bazy danych i przesłanych plików zawierają dane osobowe. Są szyfrowane i przechowywane najwyżej przez sześć miesięcy, więc dane, które usuniesz, znikają z nich najpóźniej po tym czasie.
 - Logi serwera: 14 dni.
 - Wiadomości wysłane na {{contactEmail}}: do zamknięcia sprawy, a potem najwyżej przez 12 miesięcy, gdyby sprawa wróciła.
 
 ## Usunięcie konta
 
-Konto usuwasz samodzielnie w ustawieniach konta, po ponownym potwierdzeniu, że to ty: hasłem albo przez Google. Razem z nim znikają twoje metody logowania, sesje, uwierzytelnianie dwuskładnikowe wraz z kodami odzyskiwania, twój profil z awatarem, polubienia, opinie, zapisy na edycje i członkostwa w zespołach konwentów. Ostatni główny organizator konwentu najpierw przekazuje tę rolę, aby konwent nie został bez właściciela.
+Konto usuwasz samodzielnie w ustawieniach konta, po ponownym potwierdzeniu, że to ty: hasłem albo przez Google. Razem z nim znikają twoje metody logowania, sesje, uwierzytelnianie dwuskładnikowe wraz z kodami odzyskiwania, twój profil z awatarem, polubienia, opinie, zapisy na edycje i członkostwa w zespołach konwentów oraz wysłane przez ciebie zaproszenia, których nikt jeszcze nie przyjął. Ostatni główny organizator konwentu najpierw przekazuje tę rolę, aby konwent nie został bez właściciela.
 
 ## Twoja przeglądarka
 

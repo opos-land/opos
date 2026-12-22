@@ -132,7 +132,7 @@ export function main(env, out = console.log, error = console.error, args = [], i
   }
 }
 
-/* node:coverage ignore next 4 */
+/* node:coverage ignore next 10 */
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
   process.exitCode = main(

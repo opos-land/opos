@@ -932,7 +932,7 @@ test('the BFF boundary check runs in a Claude Code hook and in lefthook pre-comm
 
 // docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md
 test('the Dev release is a workflow only other workflows call, in the environment dev', () => {
-  assert.match(devRelease, /^on:\n {2}workflow_call:\n\n/m)
+  assert.match(devRelease, /^on:\n {2}workflow_call:\n {4}inputs:\n {6}attempt:\n/m)
   assert.doesNotMatch(devRelease, /workflow_dispatch|^ {2}push:|pull_request/m)
   for (const name of ['images', 'pin']) {
     assert.match(job(name, devRelease), /^ {4}environment:\n {6}name: dev$/m, name)
@@ -1016,7 +1016,7 @@ test('the Dev release ends once Dev names the commit, or a newer push takes over
 test("production's release pins production's overlay", () => {
   assert.match(
     job('release', productionRelease),
-    /ENVIRONMENT=production node scripts\/release-pin\.mjs > "\$RUNNER_TEMP\/application\.yaml"/,
+    /ENVIRONMENT=production node scripts\/release-pin\.mjs > "\$RUNNER_TEMP\/generated\.yaml"/,
   )
 })
 
@@ -1379,7 +1379,11 @@ test("a rollback finds each image the commit's own manifests run, and no other",
 
 test('the production release writes release/production alone, with the application of the commit', () => {
   const release = job('release', productionRelease)
-  assert.match(release, /node scripts\/release-pin\.mjs > "\$RUNNER_TEMP\/application\.yaml"/)
+  assert.match(release, /node scripts\/release-pin\.mjs > "\$RUNNER_TEMP\/generated\.yaml"/)
+  assert.match(
+    release,
+    /mark < "\$RUNNER_TEMP\/generated\.yaml" > "\$RUNNER_TEMP\/application\.yaml"/,
+  )
   const pushes = [...release.matchAll(/git push (.*)$/gm)].map((match) => match[1])
   assert.deepEqual(pushes, ['--quiet origin "HEAD:refs/heads/$RELEASE_BRANCH"'])
   assert.match(release, /git switch --quiet --orphan release/)
@@ -1530,6 +1534,42 @@ test('release-production runs only by hand on main, and rolls back without build
   assert.deepEqual(needs(release), ['checks'])
   assert.match(release, CALLS_THE_PRODUCTION_RELEASE)
   assert.match(release, /^ {6}build: \$\{\{ inputs\.commit == '' \}\}$/m)
+})
+
+// Argo CD's auto-sync tries a commit whose sync failed again only once the application changes: a
+// release started by hand names its run and attempt in the pin (scripts/release-pin.mjs), ci's
+// none, so that running it after an apply that fixed the refusal syncs again
+test("a release started by hand names its run in the pin, and ci's release none", () => {
+  const RUN = /^ {6}attempt: \$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}$/m
+  assert.match(job('release', releaseDev), RUN)
+  assert.match(job('release', releaseProduction), RUN)
+  assert.doesNotMatch(ci, /^ {6}attempt:/m)
+  for (const [called, pinner] of [
+    [devRelease, 'ENVIRONMENT=dev node scripts/release-pin.mjs'],
+    [productionRelease, 'ENVIRONMENT=production node scripts/release-pin.mjs'],
+  ]) {
+    assert.match(called, /^ {6}attempt:\n {8}description: .+\n {8}type: string\n {8}default: ''$/m)
+    const step = called.slice(0, called.indexOf(pinner))
+    assert.match(
+      step.slice(step.lastIndexOf('- name:')),
+      /^ {10}ATTEMPT: \$\{\{ inputs\.attempt \}\}$/m,
+    )
+    // ci's release of the commit the branch names leaves it, and the mark of a release by hand
+    // that Argo CD may not have synced yet with it
+    assert.match(
+      called,
+      /^ {10}if \[ -z "\$ATTEMPT" \] && grep -qxF " {4}targetRevision: \$COMMIT" "\$RELEASE_PATH\/application\.yaml" 2>\/dev\/null; then\n {12}echo "::notice::release\/(dev|production) already names \$COMMIT"\n {12}exit 0\n {10}fi\n {10}cp "\$RUNNER_TEMP\/application\.yaml"/m,
+    )
+  }
+})
+
+// A rollback runs the generator of the commit it returns to, which may predate the mark: the copy
+// of release-pin.mjs at the head of main, which runs the release, marks what it printed
+test("production's release marks the application with the script of its own commit", () => {
+  assert.match(
+    productionRelease,
+    /^ {10}ENVIRONMENT=production node scripts\/release-pin\.mjs > "\$RUNNER_TEMP\/generated\.yaml"\n(?: {10}#.*\n)+ {10}git show "\$GITHUB_SHA:scripts\/release-pin\.mjs" > "\$RUNNER_TEMP\/release-pin\.mjs"\n {10}node "\$RUNNER_TEMP\/release-pin\.mjs" mark < "\$RUNNER_TEMP\/generated\.yaml" > "\$RUNNER_TEMP\/application\.yaml"$/m,
+  )
 })
 
 test('OpenTofu gives the production release its keys, its registry and its branch, behind a reviewer', () => {

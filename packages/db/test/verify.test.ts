@@ -777,6 +777,7 @@ describe('verifyDatabase', () => {
       ['editions', 'is_active'],
       ['tenants', 'created_at'],
       ['accepted_invitations', 'jti'],
+      ['invitations', 'email'],
       // An account's orders are found across tenants by four columns of their attachments alone
       // (docs/specs/0025-account-orders-across-conventions.md).
       ['order_accounts', 'order_id'],

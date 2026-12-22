@@ -573,8 +573,8 @@ msgid "Delete your account?"
 msgstr "Delete your account?"
 
 #: src/features/account/components/delete-account.tsx
-msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
-msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
+msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. Orders placed with your email address stay with the conventions as their sales records."
+msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. Orders placed with your email address stay with the conventions as their sales records."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"

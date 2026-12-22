@@ -21,6 +21,7 @@ import {
 import { useEditionBySlug } from '../../editions'
 import { atLeast, RequireAccess, useCurrentTenant } from '../../tenants'
 import { editionMembersOptions, membersOptions } from '../api/members'
+import { EditionInvitations } from '../components/edition-invitations'
 import { EditionAccessRow } from '../components/edition-access-row'
 import { memberName } from '../model/member'
 import { EditionPageLabel, TicketsLabel } from '../components/permission-labels'
@@ -114,6 +115,7 @@ export function EditionAccessPage() {
           </Table>
         )}
       </Section>
+      <EditionInvitations edition={edition} />
       {heads.length > 0 && (
         <Section title={<Trans>Head organizers</Trans>}>
           <p className="text-muted-foreground text-sm">

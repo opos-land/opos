@@ -76,8 +76,8 @@ msgid "{name} has verified this shop’s web address and activated the account"
 msgstr "{name} has verified this shop’s web address and activated the account"
 
 #: src/features/team/components/remove-member.tsx
-msgid "{name} loses access to the convention at once. Coming back takes a new invitation."
-msgstr "{name} loses access to the convention at once. Coming back takes a new invitation."
+msgid "{name} loses access to the convention at once. Coming back takes a new invitation. The invitations they sent that nobody has accepted yet stop working."
+msgstr "{name} loses access to the convention at once. Coming back takes a new invitation. The invitations they sent that nobody has accepted yet stop working."
 
 #: src/features/catalog/components/variants-editor.tsx
 msgid "{name}: exists"
@@ -317,6 +317,7 @@ msgstr "Account"
 #: src/features/orders/components/order-lines.tsx
 #: src/features/partners/pages/partners-page.tsx
 #: src/features/shop/pages/edition-documents-page.tsx
+#: src/features/team/components/invitations-section.tsx
 #: src/features/team/pages/edition-access-page.tsx
 msgid "Actions"
 msgstr "Actions"
@@ -923,11 +924,6 @@ msgstr "Confirmation link"
 msgid "Confirmation with the QR code"
 msgstr "Confirmation with the QR code"
 
-#. placeholder {0}: time.format(account.activationConfirmedAt)
-#: src/features/shop/components/provider-account-section.tsx
-#~ msgid "Confirmed on {0}."
-#~ msgstr "Confirmed on {0}."
-
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Confirmed on {confirmedOn}."
 msgstr "Confirmed on {confirmedOn}."
@@ -1400,6 +1396,8 @@ msgstr "Editions"
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/order-page.tsx
 #: src/features/orders/pages/orders-page.tsx
+#: src/features/team/components/edition-invitations.tsx
+#: src/features/team/components/invitations-section.tsx
 #: src/features/team/components/invite-form.tsx
 msgid "Email"
 msgstr "Email"
@@ -1719,6 +1717,11 @@ msgstr "Exists"
 msgid "expired"
 msgstr "expired"
 
+#: src/features/team/components/invitation-validity.tsx
+msgctxt "an invitation"
+msgid "expired"
+msgstr "expired"
+
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgctxt "a discount code"
 msgid "Expired"
@@ -1800,7 +1803,7 @@ msgstr "From the payment provider"
 msgid "From the provider:"
 msgstr "From the provider:"
 
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/level-text.tsx
 msgid "Full access"
 msgstr "Full access"
 
@@ -1852,7 +1855,7 @@ msgstr "Handed out {when} in the panel"
 
 #: src/features/team/components/invite-form.tsx
 #: src/features/team/components/member-form.tsx
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/role-text.tsx
 #: src/features/tenants/pages/tenant-picker-page.tsx
 msgid "Head organizer"
 msgstr "Head organizer"
@@ -2039,6 +2042,10 @@ msgstr "Interface theme"
 msgid "Invitation"
 msgstr "Invitation"
 
+#: src/features/team/components/invitations-section.tsx
+msgid "Invitations"
+msgstr "Invitations"
+
 #: src/features/team/components/invite-form.tsx
 msgid "Invite"
 msgstr "Invite"
@@ -2047,6 +2054,11 @@ msgstr "Invite"
 #: src/features/team/pages/team-page.tsx
 msgid "Invite to the team"
 msgstr "Invite to the team"
+
+#: src/features/team/components/edition-invitations.tsx
+msgctxt "organizers invited to an edition"
+msgid "Invited"
+msgstr "Invited"
 
 #: src/features/shop/components/verification-link-section.tsx
 msgid "Issue a new link"
@@ -2116,6 +2128,10 @@ msgstr "Its file is deleted with it."
 msgctxt "a size chart"
 msgid "Its file is deleted with it."
 msgstr "Its file is deleted with it."
+
+#: src/features/team/components/invitations-section.tsx
+msgid "Its link stops working at once, and {email} gets no message about it."
+msgstr "Its link stops working at once, and {email} gets no message about it."
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Its price tiers, supporter prices and perks go with it."
@@ -2625,7 +2641,7 @@ msgid "Next page"
 msgstr "Next page"
 
 #: src/features/team/components/level-select.tsx
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/level-text.tsx
 msgid "No access"
 msgstr "No access"
 
@@ -2750,6 +2766,11 @@ msgstr "Not valid"
 msgctxt "a discount code"
 msgid "Not valid yet"
 msgstr "Not valid yet"
+
+#: src/features/team/components/invitation-validity.tsx
+msgctxt "an invitation"
+msgid "not working"
+msgstr "not working"
 
 #: src/features/orders/components/order-lines.tsx
 msgid "Not yet"
@@ -2959,7 +2980,7 @@ msgstr "Orders the scanner handed out last"
 
 #: src/features/team/components/invite-form.tsx
 #: src/features/team/components/member-form.tsx
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/role-text.tsx
 #: src/features/tenants/pages/tenant-picker-page.tsx
 msgid "Organizer"
 msgstr "Organizer"
@@ -3336,7 +3357,7 @@ msgid "Queued"
 msgstr "Queued"
 
 #: src/features/team/components/level-select.tsx
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/level-text.tsx
 msgid "Read"
 msgstr "Read"
 
@@ -3597,6 +3618,7 @@ msgstr "Revoke the scanner {name}?"
 msgid "Revoked"
 msgstr "Revoked"
 
+#: src/features/team/components/invitations-section.tsx
 #: src/features/team/components/invite-form.tsx
 #: src/features/team/components/member-form.tsx
 #: src/features/team/components/members-table.tsx
@@ -3820,6 +3842,11 @@ msgstr "Send a new link"
 msgid "Send a password link"
 msgstr "Send a password link"
 
+#: src/features/team/components/invitations-section.tsx
+msgctxt "an invitation"
+msgid "Send again"
+msgstr "Send again"
+
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "Send the link"
 msgstr "Send the link"
@@ -3833,6 +3860,11 @@ msgstr "Senior"
 #: src/features/orders/pages/order-page.tsx
 msgid "Sent"
 msgstr "Sent"
+
+#: src/features/team/components/invitations-section.tsx
+msgctxt "an invitation"
+msgid "Sent by: {sender}"
+msgstr "Sent by: {sender}"
 
 #: src/features/shop/pages/edition-documents-page.tsx
 msgctxt "a consent"
@@ -4504,6 +4536,14 @@ msgstr "The interface language is saved."
 msgid "The interface theme is saved."
 msgstr "The interface theme is saved."
 
+#: src/features/team/components/invitations-section.tsx
+msgid "The invitation for {email} is withdrawn."
+msgstr "The invitation for {email} is withdrawn."
+
+#: src/features/team/components/invitations-section.tsx
+msgid "The invitation has gone to {email} again. Only its newest link works."
+msgstr "The invitation has gone to {email} again. Only its newest link works."
+
 #: src/features/auth/pages/invitation-page.tsx
 msgid "The invitation is for {email} and is valid until {validUntil}."
 msgstr "The invitation is for {email} and is valid until {validUntil}."
@@ -5144,6 +5184,10 @@ msgstr "There are no editions yet."
 msgid "There was not enough money to pay."
 msgstr "There was not enough money to pay."
 
+#: src/features/team/components/edition-invitations.tsx
+msgid "They get this access once they accept. An invitation is sent again or withdrawn on <0>the team page</0>."
+msgstr "They get this access once they accept. An invitation is sent again or withdrawn on <0>the team page</0>."
+
 #. Follows what the action does, in the modal that confirms it; 'This action' is the action confirmed.
 #: src/shared/ui/irreversible-action.tsx
 msgid "This action cannot be undone."
@@ -5533,6 +5577,12 @@ msgstr "Valid from"
 msgid "Valid until"
 msgstr "Valid until"
 
+#: src/features/team/components/edition-invitations.tsx
+#: src/features/team/components/invitations-section.tsx
+msgctxt "an invitation"
+msgid "Valid until"
+msgstr "Valid until"
+
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgctxt "a discount code"
 msgid "Value"
@@ -5780,6 +5830,10 @@ msgstr "Who made the map"
 msgid "Whoever holds the verification link sees the edition’s page and walks the shop to its Summary with no sign-in, though the shop is not open. Hand it to whoever verifies the shop, such as the payment provider. It orders nothing."
 msgstr "Whoever holds the verification link sees the edition’s page and walks the shop to its Summary with no sign-in, though the shop is not open. Hand it to whoever verifies the shop, such as the payment provider. It orders nothing."
 
+#: src/features/team/components/invitation-validity.tsx
+msgid "Whoever sent this invitation can no longer grant this access."
+msgstr "Whoever sent this invitation can no longer grant this access."
+
 #: src/features/shop/components/verification-link-section.tsx
 msgid "Whoever was handed the link loses it, and no screen brings it back."
 msgstr "Whoever was handed the link loses it, and no screen brings it back."
@@ -5792,8 +5846,17 @@ msgstr "With the buyer"
 msgid "With the convention"
 msgstr "With the convention"
 
+#: src/features/team/components/invitations-section.tsx
+msgctxt "an invitation"
+msgid "Withdraw"
+msgstr "Withdraw"
+
+#: src/features/team/components/invitations-section.tsx
+msgid "Withdraw the invitation for {email}?"
+msgstr "Withdraw the invitation for {email}?"
+
 #: src/features/team/components/level-select.tsx
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/level-text.tsx
 msgid "Write"
 msgstr "Write"
 

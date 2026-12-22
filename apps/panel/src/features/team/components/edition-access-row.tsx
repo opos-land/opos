@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { Button, TableCell, TableHead, TableRow } from '../../../shared/ui'
 import { atLeast, membershipsKey, useCurrentTenant } from '../../tenants'
+import { invitationsKey } from '../api/invitations'
 import {
   editionMembersKey,
   putEditionMemberOptions,
@@ -43,6 +44,8 @@ export function EditionAccessRow({
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: editionMembersKey(api) })
     await queryClient.invalidateQueries({ queryKey: membershipsKey() })
+    // What the member may grant decides whether the invitations they sent still work.
+    await queryClient.invalidateQueries({ queryKey: invitationsKey(api) })
   }
   const name = memberName(member)
   const editionName = edition.name

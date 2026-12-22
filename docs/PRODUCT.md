@@ -204,8 +204,17 @@ An org with settings write access, or a head, invites by email. The invitation s
 membership — role, permissions on both levels, expiry — within [5.2](#52-anti-escalation-policy).
 A confirmed account outside the team joins at once; any other email address gets a link, valid 7 days,
 that works once and only for an account whose confirmed email address is the invited one. An invitation
-stands only while its sender could still send it, and exists only in its link until accepted. A
+stands only while its sender could still send it, and goes with its sender's membership. A
 convention sends up to 20 an hour.
+
+**A pending invitation is kept until it is accepted or withdrawn**
+([0202](adr/0202-keep-a-pending-invitation-in-the-database.md)). Whoever reads the convention's team
+sees whom it invited, with what access, by whom and until when, and in an edition the invitations
+that open it. An email address has one invitation in a convention at a time. An org with settings
+write access withdraws anyone's, and its link stops working at once. A head's only a head ends: an
+org neither withdraws it nor adds its email address to the team with another access while it is
+pending. An org who could send an invitation now sends it again, becomes its sender, and only the
+newest link works.
 
 ---
 
@@ -568,6 +577,11 @@ edition's custom fields, the consents accepted and the buyer's email address. Of
 the amount, the time and the provider's number of the transaction, and nothing of a card or a bank
 account. Of an email of an order it keeps what the email said as it went out, for as long as the
 order, without the QR code and the order link.
+
+Of a person invited to a convention's team it keeps the email address and the access offered, until
+the invitation is accepted or withdrawn, or for 30 days after it expires; a suspended convention
+keeps its invitations until it is restored or deleted. Only that team's readers see them, and
+whoever opens the invitation's link sees the email address.
 
 **A convention controls the data of its orders**; the business that runs OPOS controls the rest, an
 account and what it does on the platform, and processes the data of orders on each convention's

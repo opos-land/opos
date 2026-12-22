@@ -32,6 +32,7 @@ vi.mock('../../tenants', async () => {
     membershipsKey: () => ['memberships'],
   }
 })
+vi.mock('../api/invitations', () => ({ invitationsKey: () => ['invitations'] }))
 vi.mock('../api/members', () => ({
   membersOptions: () => ({ queryKey: ['members'], queryFn: list }),
   membersKey: () => ['members'],
@@ -168,7 +169,8 @@ describe('MemberPage', () => {
 
   it('grants the branding, which opens the logo of the convention to the member', async () => {
     const user = userEvent.setup()
-    view('m-org')
+    const { client } = view('m-org')
+    client.setQueryData(['invitations'], [])
 
     await user.selectOptions(await screen.findByLabelText('Branding'), 'write')
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -178,20 +180,27 @@ describe('MemberPage', () => {
       params: { membershipId: 'm-org' },
       body: { brandingAccess: 'write' },
     })
+    // What the member may grant decides whether the invitations they sent still work.
+    expect(client.getQueryState(['invitations'])?.isInvalidated).toBe(true)
   })
 
   it('removes the member only once its modal is confirmed, then returns to the team', async () => {
     const user = userEvent.setup()
-    view('m-org')
+    const { client } = view('m-org')
+    client.setQueryData(['invitations'], [])
 
     await user.click(await screen.findByRole('button', { name: 'Remove from the team' }))
     const dialog = screen.getByRole('alertdialog', { name: 'Remove Tom Baker from the team?' })
     expect(dialog.textContent).toContain('Coming back takes a new invitation.')
+    expect(dialog.textContent).toContain(
+      'The invitations they sent that nobody has accepted yet stop working.',
+    )
     expect(dialog.textContent).toContain('This action cannot be undone.')
     expect(remove).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole('button', { name: 'Remove from the team' }))
 
     expect(await screen.findByText('The team table')).toBeDefined()
     expect(remove.mock.calls[0]?.[0]).toEqual({ params: { membershipId: 'm-org' } })
+    expect(client.getQueryState(['invitations'])?.isInvalidated).toBe(true)
   })
 })

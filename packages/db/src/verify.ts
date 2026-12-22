@@ -80,6 +80,10 @@ export const globalReads = [
   'order_emails.sent_at',
   'order_emails.next_attempt_at',
   'order_emails.withdrawn_at',
+  // The job that clears the invitations expired for long: never the address one was sent to.
+  'invitations.id',
+  'invitations.tenant_id',
+  'invitations.valid_until',
   'scanner_devices.id',
   'scanner_devices.tenant_id',
   'scanner_devices.pairing_code_hash',
@@ -667,6 +671,10 @@ export async function verifyDatabase(sql: postgres.TransactionSql): Promise<stri
     ['edition_memberships', 'INSERT'],
     ['edition_memberships', 'DELETE'],
     ['accepted_invitations', 'INSERT'],
+    ['invitations', 'INSERT'],
+    ['invitations', 'DELETE'],
+    // An access goes by the cascade of its invitation or of its edition alone.
+    ['invitation_editions', 'INSERT'],
     ['program_items', 'INSERT'],
     ['program_items', 'DELETE'],
     ['program_item_speakers', 'INSERT'],

@@ -1119,6 +1119,7 @@ export async function addCustomField(
 
 /** What orders the rows of a table that has no moment of its own making. */
 const ROW_ORDER: Record<string, string> = {
+  invitation_editions: 'id',
   edition_shops: 'edition_id',
   edition_age_bands: 'edition_id, band',
   tenant_link_preview_images: 'tenant_id',
@@ -1323,6 +1324,41 @@ export async function addEditionAccess(
     values (${tenantId}, ${membershipId}, ${editionId}, ${access.program ?? 'none'},
       ${access.websiteContent ?? 'none'}, ${access.editionPage ?? 'none'}, ${access.tickets ?? 'none'})
   `)
+}
+
+/**
+ * An invitation as the API keeps it (docs/specs/0034-pending-invitations.md), sent by the
+ * membership `sender`: an org's, with no access and valid for a day unless told otherwise.
+ */
+export async function addInvitation(
+  tenantId: string,
+  sender: string,
+  invitation: {
+    email: string
+    role?: 'head' | 'org'
+    settings?: Level
+    expiresAt?: Date
+    validUntil?: Date
+    editions?: string[]
+  },
+) {
+  const validUntil = invitation.validUntil ?? new Date(Date.now() + 24 * 3600 * 1000)
+  const [row] = await db.execute<{ id: string }>(sql`
+    insert into invitations
+      (tenant_id, email, role, settings_access, expires_at, sent_by_membership_id, valid_until)
+    values (${tenantId}, ${invitation.email}, ${invitation.role ?? 'org'},
+      ${invitation.settings ?? 'none'},
+      ${invitation.expiresAt ? sql`${invitation.expiresAt.toISOString()}::timestamptz` : null},
+      ${sender}, ${validUntil.toISOString()}::timestamptz)
+    returning id
+  `)
+  for (const editionId of invitation.editions ?? []) {
+    await db.execute(sql`
+      insert into invitation_editions (tenant_id, invitation_id, edition_id, tickets_access)
+      values (${tenantId}, ${row!.id}, ${editionId}, 'read')
+    `)
+  }
+  return row!.id
 }
 
 export const countEditions = async (tenantId: string, slug: string) =>
@@ -1543,6 +1579,10 @@ export async function tenantState(tenantId: string) {
       edition_page_access, tickets_access
     from edition_memberships where tenant_id = ${tenantId} order by tenant_membership_id, edition_id
   `)
+  const invitations = await db.execute(sql`
+    select id, email, sent_by_membership_id, valid_until
+    from invitations where tenant_id = ${tenantId} order by id
+  `)
   const programItems = await db.execute(sql`
     select id, edition_id, title, description, starts_at, ends_at
     from program_items where tenant_id = ${tenantId} order by id
@@ -1582,6 +1622,7 @@ export async function tenantState(tenantId: string) {
     editions: [...editions],
     memberships: [...memberships],
     editionMemberships: [...editionMemberships],
+    invitations: [...invitations],
     programItems: [...programItems],
     programItemSpeakers: [...programItemSpeakers],
     orders: [...orders],

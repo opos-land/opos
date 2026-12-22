@@ -8,10 +8,10 @@ import {
   type InvitationClaims,
   invitationKey,
   INVITATION_TTL_SECONDS,
-  signInvitation,
 } from '../src/modules/tenants/invitation-token'
 import { createApp } from './app'
 import { createAccount, deleteCreatedAccounts, mintToken, session, signIn, testEmail } from './auth'
+import { signInvitation } from './legacy-invitation'
 import { deleteMail, fragmentOf, invitationLinkIn, waitForMail } from './mailpit'
 import {
   addEdition,

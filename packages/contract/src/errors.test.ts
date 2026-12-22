@@ -41,6 +41,10 @@ describe('errorCodes', () => {
     expect(errorCodes).toContain(code)
   })
 
+  it('lists the code of an address invited while its invitation is pending', () => {
+    expect(errorCodes).toContain('invitation.pending')
+  })
+
   it('lists the code of a session below aal2 on an account with 2FA', () => {
     expect(errorCodes).toContain('session.mfa-required')
   })

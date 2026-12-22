@@ -23,6 +23,7 @@ import {
 } from '../../../shared/ui'
 import { useEditions } from '../../editions'
 import { useCurrentTenant, useTenantTime } from '../../tenants'
+import { invitationsKey } from '../api/invitations'
 import { inviteMemberOptions, membersKey } from '../api/members'
 import { invitationNotice } from '../model/invitation'
 import { LevelSelect } from './level-select'
@@ -92,6 +93,8 @@ export function InviteForm() {
       form.reset(blank())
       await queryClient.invalidateQueries({ queryKey: membersKey(api) })
     },
+    // After a refusal too: it may name an invitation another org sent since the list was read.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: invitationsKey(api) }),
   })
 
   const submit = form.handleSubmit((values) => {

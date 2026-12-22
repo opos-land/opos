@@ -92,7 +92,7 @@ describe('DeleteAccount', () => {
 
     await user.click(screen.getByRole('button', { name: 'Delete my account' }))
     expect(modal().getByText(/cannot be undone/).textContent).toContain(
-      'Your likes, reviews, edition sign-ups and memberships in convention teams go with it.',
+      'Your likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it.',
     )
     await user.click(modal().getByRole('button', { name: 'Keep my account' }))
 

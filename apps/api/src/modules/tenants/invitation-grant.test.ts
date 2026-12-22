@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { claimsOf, grantFromClaims, grantOf } from './invitation-grant'
+import { grantFromClaims, grantOf } from './invitation-grant'
 
 const tenantId = randomUUID()
 const edition = {
@@ -50,23 +50,29 @@ describe('grantOf', () => {
   })
 })
 
-describe('claimsOf and grantFromClaims', () => {
-  it('carry a grant through the token unchanged', () => {
+describe('grantFromClaims', () => {
+  it('reads the grant of a token sent before invitations were kept', () => {
     const grant = grantOf({
       email: 'x@example.test',
       brandingAccess: 'read',
       expiresAt: '2027-01-01T00:00:00.000Z',
       editions: [edition],
     })
-    const invitedBy = randomUUID()
-    const claims = claimsOf({ tenantId, email: 'x@example.test', invitedBy }, grant)
 
-    expect(claims).toMatchObject({
-      tenantId,
-      email: 'x@example.test',
-      expiresAt: '2027-01-01T00:00:00.000Z',
-      invitedBy,
-    })
-    expect(grantFromClaims(claims)).toEqual(grant)
+    expect(
+      grantFromClaims({
+        tenantId,
+        email: 'x@example.test',
+        role: 'org',
+        tenantPermissions: {
+          settingsAccess: 'none',
+          brandingAccess: 'read',
+          shopConfigAccess: 'none',
+        },
+        editionPermissions: [edition],
+        expiresAt: '2027-01-01T00:00:00.000Z',
+        invitedBy: randomUUID(),
+      }),
+    ).toEqual(grant)
   })
 })

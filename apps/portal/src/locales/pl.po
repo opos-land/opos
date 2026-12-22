@@ -573,8 +573,8 @@ msgid "Delete your account?"
 msgstr "Usunąć konto?"
 
 #: src/features/account/components/delete-account.tsx
-msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
-msgstr "Usunięcia konta nie można cofnąć. Razem z nim znikają twoje polubienia, opinie, zapisy na edycje i członkostwa w zespołach konwentów. Zamówienia złożone na twój adres e-mail zostają w konwentach jako ich dokumentacja sprzedaży."
+msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. Orders placed with your email address stay with the conventions as their sales records."
+msgstr "Usunięcia konta nie można cofnąć. Razem z nim znikają twoje polubienia, opinie, zapisy na edycje, członkostwa w zespołach konwentów i wysłane przez ciebie zaproszenia, których nikt jeszcze nie przyjął. Zamówienia złożone na twój adres e-mail zostają w konwentach jako ich dokumentacja sprzedaży."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"

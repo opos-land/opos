@@ -11,6 +11,7 @@ import {
   NativeSelectOption,
 } from '../../../shared/ui'
 import { membershipsKey, useCurrentTenant, useTenantTime } from '../../tenants'
+import { invitationsKey } from '../api/invitations'
 import { membersKey, updateMemberOptions } from '../api/members'
 import { memberChange, type MemberFormValues, memberName } from '../model/member'
 import { LevelSelect } from './level-select'
@@ -43,6 +44,8 @@ export function MemberForm({ member, onSaved }: { member: Member; onSaved: () =>
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: membersKey(api) })
       await queryClient.invalidateQueries({ queryKey: membershipsKey() })
+      // What the member may grant decides whether the invitations they sent still work.
+      await queryClient.invalidateQueries({ queryKey: invitationsKey(api) })
       onSaved()
     },
   })

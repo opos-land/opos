@@ -1,4 +1,4 @@
-# 0198. Keep a pending invitation in the database
+# 0202. Keep a pending invitation in the database
 
 - Status: Accepted
 - Date: 2026-12-21

@@ -147,7 +147,7 @@ and after every restore.
 | a payment attempt by its identifier     | a provider's notification, by its URL or, from a provider that notifies one address an account, by its body; or the URL of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                       |
 | the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                                                                                                                                                                                                                                                                          |
 | the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                                                                                                                                                                                                                                                                        |
-| the invitations expired for long        | the API's own job; identifiers alone, of tenants not suspended, never the email address invited ([0198](adr/0198-keep-a-pending-invitation-in-the-database.md))                                                                                                                                                                                                                                                       |
+| the invitations expired for long        | the API's own job; identifiers alone, of tenants not suspended, never the email address invited ([0202](adr/0202-keep-a-pending-invitation-in-the-database.md))                                                                                                                                                                                                                                                       |
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
 | a scanner by a hash                     | the pairing code or the token the caller sent, by its hash; it answers the scanner and its tenant alone, and the device is judged in that tenant's transaction                                                                                                                                                                                                                                                        |
 | an order link by a hash                 | the token the caller sent, by its hash; it answers the link's tenant alone, and the link and its order are read in that tenant's transaction                                                                                                                                                                                                                                                                          |
@@ -267,7 +267,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - Anti-escalation is set in PRODUCT.md and enforced by the API on locked memberships. An invitation
   stands only while its sender could still send it. Its link carries the tenant and its identifier
   alone, and what it grants is read from its row, which is never updated: sent again, it is a new
-  row ([0198](adr/0198-keep-a-pending-invitation-in-the-database.md)). Whatever locks both locks the
+  row ([0202](adr/0202-keep-a-pending-invitation-in-the-database.md)). Whatever locks both locks the
   sender's membership before the invitation, and a new membership is added after the invitation of
   its address is deleted.
 
@@ -640,6 +640,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   ([0092](adr/0092-show-polish-until-a-language-is-chosen.md)).
 - Every user-facing string sits in a macro, plurals in `plural`, its `pl` translation in the same
   commit; `pnpm i18n:check` fails on drift or a missing one.
+- The legal documents of OPOS, the platform's terms and the privacy policy, are the exception: each
+  is one Markdown file in Polish, which binds, shown whole in every interface language under a
+  summary in plain language, which binds nothing and sits in macros like any other screen
+  ([0201](adr/0201-bind-the-legal-documents-in-polish-under-a-summary-in-plain-language.md)).
 - Every [glossary](PRODUCT.md#3-glossary) term has one rendering per locale:
   [glossary.ts](../packages/i18n/src/glossary.ts) declares it with the context `glossary`, the `pl`
   catalog of `packages/i18n` holds its Polish rendering, and every message reuses it. A new term

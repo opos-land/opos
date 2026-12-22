@@ -60,7 +60,10 @@ the way it is, lives beside the documents
 **Meeting decisions take precedence** over the documents, this file and the configuration. When the
 user brings a meeting note, carry each decision into what it affects, as the target state; where the
 note is ambiguous or contradicts itself, ask before writing. The note itself never enters the
-repository, and personal names only in [CONTRIBUTORS.md](CONTRIBUTORS.md): roles instead.
+repository, and personal names only in [CONTRIBUTORS.md](CONTRIBUTORS.md): roles instead. The one
+exception is the business that runs OPOS, which the privacy policy and the terms name from
+[operator.ts](apps/portal/src/features/landing/operator.ts)
+([0199](docs/adr/0199-name-the-business-that-runs-opos-in-its-privacy-policy.md)).
 
 **Business rules come from the domain owner.** Each module's rules are set by its domain owner
 ([PRODUCT.md 7](docs/PRODUCT.md#7-modules)). A module still waiting for its owner — today reviews
@@ -77,8 +80,10 @@ covers is asked of its owner, not invented.
   including `lefthook.yml`, compose files, SQL migrations and `.env.example`), identifiers, route
   paths, source messages, branches and commits. The only Polish in the repository is the `pl`
   translation catalog, the demo data of the seed, its identifiers aside
-  ([0080](docs/adr/0080-write-the-seeds-demo-data-in-polish.md)), and the renderings a brief
-  quotes. No emoji.
+  ([0080](docs/adr/0080-write-the-seeds-demo-data-in-polish.md)), the legal documents of the
+  portal and the tests that quote them
+  ([0201](docs/adr/0201-bind-the-legal-documents-in-polish-under-a-summary-in-plain-language.md)),
+  and the renderings a brief quotes. No emoji.
 - The documents and the specs state the target state only: no change history, no alternatives, no
   "why" chapters; those belong in a decision record. A short operational instruction is fine.
 - Tables where the content has structure, spaced into aligned columns: every cell padded to its

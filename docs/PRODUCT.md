@@ -208,7 +208,7 @@ stands only while its sender could still send it, and goes with its sender's mem
 convention sends up to 20 an hour.
 
 **A pending invitation is kept until it is accepted or withdrawn**
-([0198](adr/0198-keep-a-pending-invitation-in-the-database.md)). Whoever reads the convention's team
+([0202](adr/0202-keep-a-pending-invitation-in-the-database.md)). Whoever reads the convention's team
 sees whom it invited, with what access, by whom and until when, and in an edition the invitations
 that open it. An email address has one invitation in a convention at a time. An org with settings
 write access withdraws anyone's, and its link stops working at once. A head's only a head ends: an
@@ -583,6 +583,14 @@ the invitation is accepted or withdrawn, or for 30 days after it expires; a susp
 keeps its invitations until it is restored or deleted. Only that team's readers see them, and
 whoever opens the invitation's link sees the email address.
 
+**A convention controls the data of its orders**; the business that runs OPOS controls the rest, an
+account and what it does on the platform, and processes the data of orders on each convention's
+behalf and on its instructions
+([0200](adr/0200-let-a-convention-control-the-data-of-its-orders.md)). The privacy policy names that
+business ([0199](adr/0199-name-the-business-that-runs-opos-in-its-privacy-policy.md)), the legal
+basis of each purpose, the services that process the data and what leaves the European Economic
+Area.
+
 **Account deletion is self-service**, after a fresh sign-in, and takes likes, reviews, memberships
 and registrations with it, and the profile, its avatar and the reports of it. Orders stay as the convention's sales records; a last head hands the
 role over first.
@@ -644,8 +652,9 @@ attendees' data, and the admin application run none
 maps of the portal and the panel come from OpenFreeMap with no consent asked: it sets no cookie
 and keeps no IP address in its access logs, and the privacy policy names it
 ([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). **The privacy policy
-and the platform's terms ship with the MVP**, after a legal review, in every
-interface language.
+and the platform's terms ship with the MVP** in Polish, the text that binds, under a summary in
+plain language in every interface language
+([0201](adr/0201-bind-the-legal-documents-in-polish-under-a-summary-in-plain-language.md)).
 
 ---
 

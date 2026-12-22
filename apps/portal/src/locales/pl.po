@@ -108,10 +108,6 @@ msgstr "<0>{label}:</0> <1>{providers}</1>"
 msgid "A child enters only with a guardian present."
 msgstr "Dziecko wchodzi tylko w towarzystwie opiekuna."
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "A convention sees the sign-ups for its editions and the orders placed for them. Conventions are isolated from each other: none of them sees another one’s data."
-msgstr "Konwent widzi zapisy na swoje edycje i złożone na nie zamówienia. Konwenty są od siebie odizolowane: żaden nie widzi danych innego."
-
 #: src/features/shop/pages/checkout-page.tsx
 msgid "A free order needs an account"
 msgstr "Bezpłatne zamówienie wymaga konta"
@@ -136,10 +132,6 @@ msgstr "Link do zamówienia działa przez ograniczony czas. Możemy wysłać now
 msgid "A page for the convention and for each edition: when and where it takes place, the way there and its shop."
 msgstr "Strona konwentu i każdej edycji: kiedy i gdzie się odbywa, dojazd i jej sklep."
 
-#: src/features/landing/pages/terms-page.tsx
-msgid "A profile and a public name are your own. They hold no picture, name or identity of someone else."
-msgstr "Profil i nazwa publiczna są twoje własne. Nie zawierają cudzego zdjęcia, cudzego imienia i nazwiska ani cudzej tożsamości."
-
 #: src/features/landing/pages/landing-page.tsx
 msgid "A profile of your own"
 msgstr "Własny profil"
@@ -147,18 +139,6 @@ msgstr "Własny profil"
 #: src/features/profile/components/publication.tsx
 msgid "A profile taken down cannot be published until an administrator restores it."
 msgstr "Zdjętego profilu nie da się opublikować, dopóki administrator go nie przywróci."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "A published profile is read by anyone, with no sign-in: your public name, your avatar and what the profile holds. Your avatar is public from the moment you upload it, whether or not your profile is published. Your public name is shown on your profile and, when you are a speaker, in the programme; your first and last name never are."
-msgstr "Opublikowany profil czyta każdy, bez logowania: twoją nazwę publiczną, twój awatar i to, co profil zawiera. Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy profil jest opublikowany. Twoja nazwa publiczna pokazuje się na profilu, a gdy jesteś prelegentem, także w programie; twoje imię i nazwisko nie pokazują się nigdzie."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "A report of a profile: until twelve months after it was closed, or until the account whose profile it was about is deleted."
-msgstr "Zgłoszenie profilu: do dwunastu miesięcy po jego zamknięciu albo do usunięcia konta, którego profilu dotyczyło."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "A review shows your name, or “anonymous” if you choose so; anonymity holds towards everyone, organizers included. Its comment is public or visible only to the speakers of the programme item, as you choose."
-msgstr "Opinia pokazuje twoje imię i nazwisko albo „anonimowo”, jeśli tak wybierzesz; anonimowość obowiązuje wobec wszystkich, także organizatorów. Komentarz do niej jest publiczny albo widoczny tylko dla prelegentów punktu programu, zależnie od twojego wyboru."
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "A shop that works on a phone, with the order’s QR code sent by email."
@@ -254,8 +234,8 @@ msgid "Already ordered. You can order it again."
 msgstr "Już zamówione. Możesz zamówić ponownie."
 
 #: src/features/landing/pages/terms-page.tsx
-msgid "An account is for a person who is 16 or older. A younger attendee needs no account: a ticket names its holder, whoever ordered it."
-msgstr "Konto jest dla osoby, która ukończyła 16 lat. Młodszy uczestnik nie potrzebuje konta: akredytacja wskazuje swojego posiadacza, ktokolwiek ją zamówił."
+msgid "An account is for a person who is 16 or older. Creating one accepts these terms, and you may delete it at any time."
+msgstr "Konto jest dla osoby, która ukończyła 16 lat. Zakładając je, akceptujesz regulamin, a usunąć je możesz w każdej chwili."
 
 #: src/features/profile/components/takedown-notice.tsx
 msgid "An administrator took your profile down"
@@ -265,17 +245,9 @@ msgstr "Administrator zdjął twój profil"
 msgid "An administrator took your profile down. See why on its page."
 msgstr "Administrator zdjął twój profil. Powód znajdziesz na jego stronie."
 
-#: src/features/landing/pages/terms-page.tsx
-msgid "An avatar is a picture you have the right to show: of yourself, or one whose rights are yours."
-msgstr "Awatar to zdjęcie, które masz prawo pokazać: twoje własne albo takie, do którego masz prawa."
-
 #: src/features/profile/components/avatar-form.tsx
 msgid "An avatar is public from the moment you upload it, whether or not your profile is published."
 msgstr "Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy twój profil jest opublikowany."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires. An invitation of a suspended convention may stay longer: until the convention is restored or deleted."
-msgstr "Zaproszenie do zespołu konwentu wraz z adresem e-mail, na który je wysłano, i uprawnieniami, które daje: do jego przyjęcia albo wycofania, a jeśli wygaśnie – jeszcze przez 30 dni. Zaproszenie zawieszonego konwentu może zostać dłużej: do przywrócenia albo usunięcia konwentu."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."
@@ -286,8 +258,8 @@ msgid "Analytics"
 msgstr "Analityka"
 
 #: src/features/landing/pages/terms-page.tsx
-msgid "Anyone may report a published profile, from its page. The administrators of OPOS read every report and decide whether the profile stays."
-msgstr "Każdy może zgłosić opublikowany profil, z jego strony. Administratorzy OPOS czytają każde zgłoszenie i decydują, czy profil zostaje."
+msgid "Anyone may report content. A person decides what follows, tells you why by email, and you may contest it within 14 days."
+msgstr "Każdy może zgłosić treść. O tym, co dalej, decyduje człowiek, uzasadnia to e-mailem, a ty możesz się odwołać w ciągu 14 dni."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Apply the code"
@@ -420,10 +392,6 @@ msgstr "Ważne ostrzeżenie"
 msgid "Change your profile"
 msgstr "Zmień swój profil"
 
-#: src/features/landing/pages/terms-page.tsx
-msgid "Change your profile and ask for a review on its page, or write to {CONTACT_EMAIL} and say why."
-msgstr "Zmień profil i poproś o sprawdzenie na jego stronie albo napisz na {CONTACT_EMAIL} i podaj powód."
-
 #: src/features/auth/pages/register-page.tsx
 msgid "Check your inbox"
 msgstr "Sprawdź skrzynkę pocztową"
@@ -533,7 +501,6 @@ msgstr "Link potwierdzający"
 msgid "Consents"
 msgstr "Zgody"
 
-#: src/features/landing/pages/terms-page.tsx
 #: src/features/shop/components/holder-step.tsx
 msgid "Contact"
 msgstr "Kontakt"
@@ -589,10 +556,6 @@ msgstr "Ciemny"
 msgid "Dark theme"
 msgstr "Ciemny motyw"
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
-msgstr "Kopie zapasowe bazy danych zawierają dane osobowe. Są szyfrowane i przechowywane na tych samych zasadach co same dane."
-
 #: src/features/shop/pages/result-page.tsx
 msgid "Declined"
 msgstr "Odrzucone"
@@ -608,10 +571,6 @@ msgstr "Usuwanie konta"
 #: src/features/account/components/delete-account.tsx
 msgid "Delete your account?"
 msgstr "Usunąć konto?"
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Deleting your account"
-msgstr "Usunięcie konta"
 
 #: src/features/account/components/delete-account.tsx
 msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. Orders placed with your email address stay with the conventions as their sales records."
@@ -646,10 +605,6 @@ msgstr "Dokumenty"
 msgid "Download the guardian consent form"
 msgstr "Pobierz formularz zgody opiekuna"
 
-#: src/features/landing/pages/terms-page.tsx
-msgid "Each time they write to you by email: what was done, which rule of these terms it rests on and how to contest it. A person decides, never a program."
-msgstr "Za każdym razem piszą do ciebie e-mail: co zrobiono, na jakiej zasadzie tego regulaminu i jak się odwołać. Decyduje człowiek, nigdy program."
-
 #: src/features/landing/components/period-timeline.tsx
 msgid "Editions"
 msgstr "Edycje"
@@ -672,10 +627,6 @@ msgstr "Adres e-mail"
 #: src/features/shop/components/holder-step.tsx
 msgid "Emails do not match."
 msgstr "Adresy e-mail nie są takie same."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Emails leave the platform for the mail provider only over an encrypted connection."
-msgstr "Wiadomości e-mail trafiają z platformy do dostawcy poczty wyłącznie przez szyfrowane połączenie."
 
 #: src/features/conventions/components/edition-key-dates.tsx
 msgid "Ends at {end}"
@@ -753,10 +704,6 @@ msgstr "Wejście: {when}"
 msgctxt "a spot"
 msgid "Entrance"
 msgstr "Wejście"
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Errors"
-msgstr "Błędy"
 
 #: src/features/shop/components/edition-tickets.tsx
 #: src/features/shop/components/shop-view.tsx
@@ -880,14 +827,6 @@ msgid "How do you want everyone to see you? This name stands on your profile."
 msgstr "Jak chcesz, żeby widzieli cię wszyscy? Ta nazwa widnieje na twoim profilu."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "How long we keep it"
-msgstr "Jak długo je przechowujemy"
-
-#: src/features/landing/pages/terms-page.tsx
-msgid "How OPOS handles your personal data is in the <0>privacy policy</0>."
-msgstr "Jak OPOS postępuje z twoimi danymi osobowymi, opisuje <0>polityka prywatności</0>."
-
-#: src/features/landing/pages/privacy-page.tsx
 msgid "How OPOS handles your personal data."
 msgstr "Jak OPOS postępuje z twoimi danymi osobowymi."
 
@@ -911,25 +850,13 @@ msgstr "Jeśli adres e-mail {sentTo} należy do konta, wysłaliśmy na niego lin
 msgid "If this link belonged to an order, a new link is on its way to the email address of that order."
 msgstr "Jeśli ten link należał do zamówienia, nowy link jest już w drodze na adres e-mail tego zamówienia."
 
-#: src/features/landing/pages/terms-page.tsx
-msgid "If you do not agree with a decision"
-msgstr "Jeśli nie zgadzasz się z decyzją"
-
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "If you give an email address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
 msgstr "Jeśli podasz adres e-mail, napiszemy na niego dwa razy: że zgłoszenie dotarło i co postanowiono. Widzą go tylko administratorzy i znika razem ze zgłoszeniem. Niczego więcej o tobie nie zapisujemy."
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "If you report a profile: the reason, your note and the email address, if you give one. Only the administrators of OPOS read them."
-msgstr "Jeśli zgłaszasz profil: powód, twoją notatkę i adres e-mail, jeśli go podasz. Czytają je tylko administratorzy OPOS."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "If you sign in with Google, Google confirms your email address and gives us your first and last name, which never become your public name."
-msgstr "Jeśli logujesz się przez Google, Google potwierdza twój adres e-mail i przekazuje nam twoje imię i nazwisko, które nigdy nie stają się twoją nazwą publiczną."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "If you turn on two-factor authentication: the secret of your authenticator app, kept by our sign-in service, and ten one-time recovery codes, of which we keep only their hashes: nobody can read a code back, you included."
-msgstr "Jeśli włączysz uwierzytelnianie dwuskładnikowe: sekret twojej aplikacji uwierzytelniającej, przechowywany przez nasz serwis logowania, oraz dziesięć jednorazowych kodów odzyskiwania, z których przechowujemy wyłącznie skróty: nikt nie odczyta kodu z powrotem, ty również."
+#: src/features/landing/components/legal-summary.tsx
+msgid "In short"
+msgstr "W skrócie"
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "In the organizer panel"
@@ -1040,10 +967,6 @@ msgstr "Mapa edycji"
 msgid "Map of the venue and the way to it"
 msgstr "Mapa miejsca i dojazdów"
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Maps"
-msgstr "Mapy"
-
 #: src/features/consent/model/tracker.ts
 msgid "Marketing"
 msgstr "Marketing"
@@ -1130,9 +1053,9 @@ msgstr "Żadna edycja tego konwentu nie jest teraz aktywna."
 msgid "No place is left."
 msgstr "Nie ma już miejsc."
 
-#: src/features/landing/pages/terms-page.tsx
-msgid "No spam and no advertising."
-msgstr "Żadnego spamu ani reklamy."
+#: src/features/landing/pages/privacy-page.tsx
+msgid "No tracking or advertising cookies."
+msgstr "Żadnych śledzących ani reklamowych plików cookie."
 
 #: src/features/consent/components/consent-banner.tsx
 msgid "None of them runs until you allow it. You can change your choice at any time in the privacy settings at the bottom of the page."
@@ -1153,10 +1076,6 @@ msgstr "Jeszcze bez wejścia"
 #: src/features/shop/components/ticket-state.tsx
 msgid "Not yet on sale"
 msgstr "Jeszcze nie w sprzedaży"
-
-#: src/features/landing/pages/terms-page.tsx
-msgid "Nothing offensive, hateful or unlawful."
-msgstr "Nic obraźliwego, nienawistnego ani bezprawnego."
 
 #: src/shared/ui/toast.tsx
 msgid "Notifications"
@@ -1214,9 +1133,9 @@ msgstr "OPOS jest bezpłatny dla konwentów: twój zespół prowadzi edycje i sp
 msgid "OPOS is free for conventions."
 msgstr "OPOS jest bezpłatny dla konwentów."
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "OPOS uses no tracking or advertising cookies. Your sign-in session is kept in cookies that your browser sends to OPOS alone, which no script of the page can read. Signing out removes them."
-msgstr "OPOS nie używa śledzących ani reklamowych plików cookie. Twoja sesja logowania jest przechowywana w plikach cookie, które przeglądarka wysyła wyłącznie do OPOS i których nie odczyta żaden skrypt strony. Wylogowanie je usuwa."
+#: src/features/landing/pages/terms-page.tsx
+msgid "OPOS is free. You pay only for tickets, and you pay the convention that sells them."
+msgstr "OPOS jest bezpłatny. Płacisz tylko za akredytacje, i to konwentowi, który je sprzedaje."
 
 #: src/features/consent/components/consent-banner.tsx
 msgid "OPOS works without them. With your consent, it would also use:"
@@ -1266,10 +1185,6 @@ msgstr "Numer zamówienia: <0>{number}</0>"
 #: src/app/layout.tsx
 msgid "Orders"
 msgstr "Zamówienia"
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
-msgstr "Zamówienia są dokumentacją sprzedaży konwentów: zostają po usunięciu konta z tym samym adresem e-mail."
 
 #: src/features/shop/pages/my-orders-page.tsx
 msgid "Orders you place while signed in, or pay for with your account’s email address, show up here."
@@ -1451,6 +1366,10 @@ msgstr "Liczba sztuk: {0}"
 msgid "Questions"
 msgstr "Pytania"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "Questions and complaints go to {CONTACT_EMAIL}. We answer a complaint within 14 days."
+msgstr "Pytania i reklamacje wysyłaj na {CONTACT_EMAIL}. Na reklamację odpowiadamy w ciągu 14 dni."
+
 #: src/features/shop/components/holder-step.tsx
 msgid "Questions from the convention"
 msgstr "Pytania od konwentu"
@@ -1527,10 +1446,6 @@ msgstr "Zgłoś profil: {name}"
 #: src/features/profile/pages/profile-page.tsx
 msgid "Report this profile"
 msgstr "Zgłoś ten profil"
-
-#: src/features/landing/pages/terms-page.tsx
-msgid "Reports"
-msgstr "Zgłoszenia"
 
 #: src/features/auth/pages/confirm-page.tsx
 #: src/features/auth/pages/forgot-password-page.tsx
@@ -1787,10 +1702,6 @@ msgstr "Kod był błędny."
 msgid "The document has changed. Read it and accept this again."
 msgstr "Dokument się zmienił. Przeczytaj go i zaakceptuj ponownie."
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "The hash of a recovery code you have used: as a record, until you delete the account."
-msgstr "Skrót kodu odzyskiwania, który został użyty: jako zapis, do usunięcia konta."
-
 #: src/features/account/components/language-form.tsx
 msgid "The interface language is saved."
 msgstr "Język interfejsu został zapisany."
@@ -1800,14 +1711,6 @@ msgstr "Język interfejsu został zapisany."
 msgid "The interface theme is saved."
 msgstr "Motyw interfejsu został zapisany."
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "The maps of the portal, on the home page and on an edition’s page, and the map in the panel on which organizers set the way to their venue are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place and in letting organizers set it. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
-msgstr "Mapy w portalu, na stronie głównej i na stronie edycji, oraz mapa w panelu, na której organizatorzy ustawiają dojazd do miejsca, powstają z kafelków OpenFreeMap, usługi firmy Hyperknot Software Kft. z Węgier. Gdy mapa się wczytuje, twoja przeglądarka pobiera je z OpenFreeMap i przekazuje mu przy tym twój adres IP oraz to, co mówi o sobie, jak przy każdej otwieranej stronie. OpenFreeMap nie zapisuje ciasteczek i nie przechowuje adresów IP w logach dostępu; jego logi błędów przechowują adres IP przez 7 dni, a w razie incydentu bezpieczeństwa najwyżej przez 30. Korzystamy z niego na podstawie naszego prawnie uzasadnionego interesu, jakim jest pokazanie ci, gdzie odbywają się konwenty, i umożliwienie organizatorom wskazania tego miejsca. Jak OpenFreeMap przetwarza dane, opisuje <0>jego polityka prywatności</0>."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "The number of likes of a programme item is public. Who liked it is never shown to anyone."
-msgstr "Liczba polubień punktu programu jest publiczna. To, kto go polubił, nie jest nikomu pokazywane."
-
 #: src/features/preview/components/preview-notice.tsx
 msgid "The offer is shown as it stands on {moment}."
 msgstr "Oferta jest pokazana według stanu na {moment}."
@@ -1815,10 +1718,6 @@ msgstr "Oferta jest pokazana według stanu na {moment}."
 #: src/features/shop/pages/result-page.tsx
 msgid "The order expired"
 msgstr "Zamówienie wygasło"
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "The organizers who may view a convention’s team see its invitations. Whoever opens the link of an invitation sees the email address it was sent to."
-msgstr "Zaproszenia do zespołu konwentu widzą organizatorzy, którzy mają wgląd w ten zespół. Kto otworzy link z zaproszenia, zobaczy adres e-mail, na który je wysłano."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "The passwords differ."
@@ -1931,18 +1830,6 @@ msgstr "Motyw"
 msgid "There was not enough money to pay."
 msgstr "Zabrakło środków na płatność."
 
-#: src/features/landing/pages/terms-page.tsx
-msgid "They change nothing else of what a profile says."
-msgstr "Niczego więcej w treści profilu nie zmieniają."
-
-#: src/features/landing/pages/terms-page.tsx
-msgid "They may clear the public name of an account. You may enter a public name again that keeps these rules."
-msgstr "Mogą wyczyścić nazwę publiczną konta. Możesz wpisać ją ponownie, zgodnie z tymi zasadami."
-
-#: src/features/landing/pages/terms-page.tsx
-msgid "They may take a profile down: it stops being public, its avatar is removed and it cannot be published until they restore it."
-msgstr "Mogą zdjąć profil: przestaje być publiczny, jego awatar zostaje usunięty, a profilu nie da się opublikować, dopóki go nie przywrócą."
-
 #. Follows what the action does, in the modal that confirms it; 'This action' is the action confirmed.
 #: src/shared/ui/irreversible-action.tsx
 msgid "This action cannot be undone."
@@ -2006,6 +1893,14 @@ msgstr "Ta strona jest pokazana do weryfikacji. Sklep jeszcze nie sprzedaje i ni
 #: src/features/profile/pages/profile-page.tsx
 msgid "This profile holds nothing yet."
 msgstr "Ten profil jeszcze nic nie zawiera."
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "This summary is not part of the privacy policy. The privacy policy in force from {inForceFrom} is the Polish text below."
+msgstr "To streszczenie nie jest częścią polityki prywatności. Polityka prywatności obowiązująca od {inForceFrom} to tekst poniżej."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "This summary is not part of the terms. The terms in force from {inForceFrom} are the Polish text below."
+msgstr "To streszczenie nie jest częścią regulaminu. Regulamin obowiązujący od {inForceFrom} to tekst poniżej."
 
 #. placeholder {0}: removed.join(', ')
 #: src/features/shop/pages/checkout-page.tsx
@@ -2077,10 +1972,6 @@ msgstr "Akredytacje wyprzedane"
 #: src/features/shop/components/order-lines.tsx
 msgid "To pick up"
 msgstr "Do odebrania"
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: email address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
-msgstr "Aby prowadzić twoje konto i umożliwiać logowanie; aby konwenty mogły sprzedawać ci akredytacje, wysyłać je i sprawdzać na miejscu; aby przechowywać twoje zapisy na edycje, twój plan i twoje opinie; oraz aby wysyłać wiadomości e-mail, których wymaga twoje konto: potwierdzenie adresu e-mail, reset hasła, powiadomienie o wyłączeniu uwierzytelniania dwuskładnikowego, akredytacje i zaproszenia do zespołu konwentu."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "Too much time has passed since you opened the link. Ask for a new one."
@@ -2165,10 +2056,6 @@ msgctxt "age band"
 msgid "under {teenFromAge}"
 msgstr "poniżej {teenFromAge, plural, one {# roku} other {# lat}}"
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Under the GDPR you have the right to access your data, to correct it, to have it deleted, to restrict or object to its processing, and to lodge a complaint with the supervisory authority; in Poland that is the President of the Personal Data Protection Office (UODO). You correct your public name and your first and last name, and delete your account yourself, in the account settings."
-msgstr "Na podstawie RODO masz prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania lub wniesienia sprzeciwu wobec niego, a także prawo wniesienia skargi do organu nadzorczego; w Polsce jest nim Prezes Urzędu Ochrony Danych Osobowych (UODO). Nazwę publiczną, imię i nazwisko poprawiasz, a konto usuwasz samodzielnie w ustawieniach konta."
-
 #: src/features/conventions/components/edition-directory.tsx
 msgid "Under way now"
 msgstr "Trwa teraz"
@@ -2225,6 +2112,10 @@ msgstr "Nie udało się zalogować"
 msgid "We have no confirmation of your payment yet. This page updates by itself once the payment is confirmed."
 msgstr "Nie mamy jeszcze potwierdzenia płatności. Ta strona odświeży się sama, gdy płatność zostanie potwierdzona."
 
+#: src/features/landing/pages/privacy-page.tsx
+msgid "We keep what your account needs: your name, your public name, your email address and what you do on OPOS. We sell no data and show no advertising."
+msgstr "Przechowujemy to, czego wymaga twoje konto: imię i nazwisko, nazwę publiczną, adres e-mail i to, co robisz na OPOS. Nie sprzedajemy danych i nie pokazujemy reklam."
+
 #: src/features/auth/pages/register-page.tsx
 msgid "We sent a confirmation link to {sentTo}. Open it to confirm your email address and choose your password. The link works for one hour."
 msgstr "Wysłaliśmy link potwierdzający na {sentTo}. Otwórz go, aby potwierdzić adres e-mail i wybrać hasło. Link działa przez godzinę."
@@ -2257,23 +2148,11 @@ msgstr "To, co już sprzedano, liczy się według stanu na teraz."
 msgid "What should we know? (optional)"
 msgstr "Co powinniśmy wiedzieć? (opcjonalnie)"
 
-#: src/features/landing/pages/terms-page.tsx
-msgid "What the administrators may do"
-msgstr "Co mogą zrobić administratorzy"
-
 #: src/features/shop/components/order-body-skeleton.tsx
 #: src/features/shop/components/order-body.tsx
 #: src/features/shop/components/order-lines.tsx
 msgid "What the order holds"
 msgstr "Co zawiera zamówienie"
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "What we store"
-msgstr "Co przechowujemy"
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "What you do on the platform: the editions you sign up for, the programme items you like and the reviews you write."
-msgstr "To, co robisz na platformie: edycje, na które się zapisujesz, punkty programu, które polubisz, i opinie, które wystawiasz."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "What you order now joins the QR code of the order {joins}: you show the same code. Its confirmation will be sent to <0>{email}</0>."
@@ -2293,20 +2172,12 @@ msgid "When"
 msgstr "Kiedy"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "When a page of OPOS or the server behind it fails, the error is reported to us: what failed, where in the code of OPOS and in which version. The report of a page goes through our server, which takes out email addresses and anything that looks like a password, a token or a key. A report holds no cookie, no form or request you sent and nothing of your account, though the message of an error may quote a value it failed on, such as one typed into a field. Error reports stay in our infrastructure in the EU, only the team that runs OPOS reads them, and they are kept for 14 days. The team learns of a new error by email and in its channel on Discord, a service outside the EU; both name the error and quote its message. We use them on our legitimate interest in keeping the platform working."
-msgstr "Gdy strona OPOS albo serwer za nią zawiedzie, błąd jest nam zgłaszany: co zawiodło, w którym miejscu kodu OPOS i w której wersji. Zgłoszenie ze strony przechodzi przez nasz serwer, który usuwa z niego adresy e-mail i wszystko, co wygląda na hasło, token lub klucz. Zgłoszenie nie zawiera plików cookie, wysłanych przez ciebie formularzy, zapytań ani niczego z twojego konta, choć komunikat błędu może przytoczyć wartość, na której błąd wystąpił, na przykład wpisaną w pole. Zgłoszenia błędów pozostają w naszej infrastrukturze w UE, czyta je tylko zespół prowadzący OPOS i są przechowywane przez 14 dni. O nowym błędzie zespół dowiaduje się e-mailem i na swoim kanale w Discordzie, usłudze spoza UE; oba podają nazwę błędu i przytaczają jego komunikat. Korzystamy z nich na podstawie naszego prawnie uzasadnionego interesu, jakim jest utrzymanie działania platformy."
+msgid "When you buy a ticket, the convention controls the data of your order, and OPOS keeps it on the convention’s behalf."
+msgstr "Gdy kupujesz akredytację, administratorem danych twojego zamówienia jest konwent, a OPOS przechowuje je w jego imieniu."
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "When you are invited to a convention’s team: your email address and the permissions offered to you."
-msgstr "Gdy ktoś zaprasza cię do zespołu konwentu: twój adres e-mail i uprawnienia, które masz dostać."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "When you buy tickets: the email address, first name and last name given with the order, and the tickets in it. Payment details stay with the convention’s payment provider; OPOS keeps only the provider’s reference of the payment."
-msgstr "Gdy kupujesz akredytacje: adres e-mail, imię i nazwisko podane w zamówieniu oraz akredytacje, które ono obejmuje. Dane płatności zostają u operatora płatności konwentu; OPOS przechowuje tylko identyfikator płatności nadany przez operatora."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "When you help organize a convention: your membership in its team and your permissions."
-msgstr "Gdy współorganizujesz konwent: twoje członkostwo w jego zespole i twoje uprawnienia."
+#: src/features/landing/pages/terms-page.tsx
+msgid "When you buy a ticket, your contract is with the convention: it handles refunds and complaints about tickets."
+msgstr "Kupując akredytację, zawierasz umowę z konwentem: to on zajmuje się zwrotami i reklamacjami akredytacji."
 
 #: src/features/conventions/components/edition-summary.tsx
 #: src/features/conventions/components/edition-view.tsx
@@ -2322,10 +2193,6 @@ msgstr "Gdzie odbywa się edycja, jak tam dojechać i co znajdziesz na miejscu."
 msgid "Who made the map"
 msgstr "Autorzy mapy"
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Who sees it"
-msgstr "Kto je widzi"
-
 #: src/features/profile/pages/my-profile-page.tsx
 msgid "Who sees your profile"
 msgstr "Kto widzi twój profil"
@@ -2334,17 +2201,13 @@ msgstr "Kto widzi twój profil"
 msgid "Why are you reporting it?"
 msgstr "Dlaczego go zgłaszasz?"
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Why we store it"
-msgstr "Po co je przechowujemy"
-
 #: src/features/profile/components/publication.tsx
 msgid "Withdraw the profile"
 msgstr "Wycofaj profil"
 
-#: src/features/landing/pages/terms-page.tsx
-msgid "Write to the people who run OPOS at {CONTACT_EMAIL}."
-msgstr "Do osób prowadzących OPOS napiszesz na {CONTACT_EMAIL}."
+#: src/features/landing/pages/privacy-page.tsx
+msgid "Write to {CONTACT_EMAIL} about your data. You may also complain to the Polish data protection authority."
+msgstr "W sprawie swoich danych pisz na {CONTACT_EMAIL}. Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych."
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "Write to us"
@@ -2374,13 +2237,13 @@ msgstr "Możesz zamówić bez konta. Z kontem masz wszystkie zamówienia w jedny
 msgid "You confirmed it is you again. Delete the account within 5 minutes."
 msgstr "Ponownie potwierdzono, że to ty. Usuń konto w ciągu 5 minut."
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
-msgstr "Konto usuwasz samodzielnie w ustawieniach konta, po ponownym potwierdzeniu, że to ty: hasłem albo przez Google. Razem z nim znikają twoje metody logowania, sesje, uwierzytelnianie dwuskładnikowe wraz z kodami odzyskiwania, twój profil z awatarem, polubienia, opinie, zapisy na edycje, członkostwa w zespołach konwentów i wysłane przez ciebie zaproszenia, których nikt jeszcze nie przyjął. Ostatni główny organizator konwentu najpierw przekazuje tę rolę, aby konwent nie został bez właściciela."
-
 #: src/features/shop/pages/my-orders-page.tsx
 msgid "You have no orders yet."
 msgstr "Nie masz jeszcze zamówień."
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "You may see, correct, take and erase your data, and delete your account yourself in its settings."
+msgstr "Możesz zobaczyć swoje dane, poprawić je, pobrać i usunąć, a konto usuniesz samodzielnie w jego ustawieniach."
 
 #: src/features/shop/pages/checkout-page.tsx
 msgid "You picked another ticket type. Merchandise it does not offer is removed either way."
@@ -2388,23 +2251,14 @@ msgstr "Wybrano inny rodzaj akredytacji. Gadżety, których on nie obejmuje, i t
 
 #: src/features/account/pages/account-page.tsx
 #: src/features/auth/components/auth-card.tsx
-#: src/features/landing/pages/terms-page.tsx
 #: src/features/profile/pages/my-profile-page.tsx
 #: src/server/routes.ts
 msgid "Your account"
 msgstr "Twoje konto"
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Your account and what you did on the platform: until you delete the account."
-msgstr "Twoje konto i to, co robisz na platformie: do czasu usunięcia konta."
-
 #: src/features/account/components/delete-account.tsx
 msgid "Your account has been deleted."
 msgstr "Twoje konto zostało usunięte."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Your account: your first and last name, your public name, your email address and the interface language you choose. Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name; your public name is read by anyone."
-msgstr "Twoje konto: imię i nazwisko, nazwa publiczna, adres e-mail i wybrany język interfejsu. Twoje imię i nazwisko widzą tylko organizatorzy konwentów, u których kupujesz albo z którymi współpracujesz, oraz administratorzy OPOS; twoją nazwę publiczną czyta każdy."
 
 #: src/features/profile/components/avatar-form.tsx
 #: src/features/profile/components/profile-summary.tsx
@@ -2419,13 +2273,13 @@ msgstr "Twój awatar został usunięty."
 msgid "Your avatar is saved."
 msgstr "Twój awatar został zapisany."
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Your browser"
-msgstr "Twoja przeglądarka"
-
 #: src/features/shop/components/summary-step.tsx
 msgid "Your contract is with the seller, who runs the convention, not with OPOS."
 msgstr "Umowę zawierasz ze sprzedawcą, który organizuje konwent, a nie z OPOS."
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "Your data stays in the European Economic Area, but for the few cases the policy names, such as signing in with Google."
+msgstr "Twoje dane zostają w Europejskim Obszarze Gospodarczym, poza kilkoma przypadkami, które wymienia polityka, takimi jak logowanie przez Google."
 
 #: src/features/shop/components/holder-step.tsx
 msgid "Your details"
@@ -2515,17 +2369,9 @@ msgstr "Twój profil jest publiczny."
 msgid "Your profile is saved."
 msgstr "Twój profil został zapisany."
 
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Your profile, if you fill it in: a description, pronouns, a city or region, links and interests, and your avatar. The profile is private until you publish it, and you withdraw it whenever you like."
-msgstr "Twój profil, jeśli go wypełnisz: opis, zaimki, miasto lub region, linki i zainteresowania oraz awatar. Profil jest prywatny, dopóki go nie opublikujesz, a wycofać go możesz w każdej chwili."
-
 #: src/features/landing/pages/terms-page.tsx
-msgid "Your public name is shown wherever your account is named to everyone, and your avatar is public from the moment you upload it. Your profile is private until you publish it. What you show there is yours to choose, within these rules:"
-msgstr "Twoja nazwa publiczna pokazuje się wszędzie tam, gdzie twoje konto jest pokazywane wszystkim, a awatar jest publiczny od chwili wgrania. Profil jest prywatny, dopóki go nie opublikujesz. To, co w nim pokazujesz, zależy od ciebie, w granicach tych zasad:"
-
-#: src/features/landing/pages/terms-page.tsx
-msgid "Your public name, your avatar and your profile"
-msgstr "Twoja nazwa publiczna, awatar i profil"
+msgid "Your public name, avatar, profile and reviews are your own, with nothing offensive, hateful or unlawful, no spam and no advertising."
+msgstr "Twoja nazwa publiczna, awatar, profil i opinie są twoje własne: bez niczego obraźliwego, nienawistnego ani bezprawnego, bez spamu i reklamy."
 
 #: src/features/shop/components/order-body.tsx
 msgid "Your QR code"
@@ -2534,14 +2380,6 @@ msgstr "Twój kod QR"
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Your report has reached the administrators. They will look at the profile and decide whether it stays."
 msgstr "Twoje zgłoszenie dotarło do administratorów. Obejrzą profil i zdecydują, czy zostaje."
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Your rights"
-msgstr "Twoje prawa"
-
-#: src/features/landing/pages/privacy-page.tsx
-msgid "Your unused recovery codes: until you turn off two-factor authentication."
-msgstr "Twoje niewykorzystane kody odzyskiwania: do wyłączenia uwierzytelniania dwuskładnikowego."
 
 #: src/features/conventions/components/editions-map.tsx
 #: src/features/conventions/components/place-map.tsx

@@ -948,6 +948,13 @@ test('the Dev release is a workflow only other workflows call, in the environmen
   assert.match(pin, /^ {6}COMMIT: \$\{\{ github\.sha \}\}$/m)
 })
 
+// The arguments of each frontend's build, which bake the environment and the commit into its bundles
+const WEB_BUILD_ARGS =
+  /^ {12}args=\(--build-arg APP="\$app" --build-arg VITE_API_URL="\$API_URL"\n {14}--build-arg VITE_PORTAL_URL="\$PORTAL_URL" --build-arg VITE_PANEL_URL="\$PANEL_URL"\n {14}--build-arg VITE_COMMIT="\$COMMIT"\)\n {12}push "opos-\$app" --target web "\$\{args\[@\]\}"\n/m
+// The portal's head, pushed from the same arguments as the portal's image in the same pass
+const HEAD_AS_PORTAL =
+  /^ {12}push "opos-\$app" --target web "\$\{args\[@\]\}"\n(?: {12}#.*\n)+ {12}if \[ "\$app" = portal \]; then\n {14}push opos-portal-head --target head "\$\{args\[@\]\}"\n {12}fi\n {10}done\n/m
+
 test('the Dev release signs in to the registry with the key on stdin, never in argv', () => {
   const images = job('images', devRelease)
   assert.match(images, /^ {10}REGISTRY_PASSWORD: \$\{\{ secrets\.REGISTRY_PASSWORD \}\}$/m)
@@ -1206,10 +1213,12 @@ test('OpenTofu gives the Dev release its registry key, its registry and its bran
   // The panel links the portal of Dev, and the portal its panel.
   assert.match(devRelease, /--build-arg VITE_PORTAL_URL="\$PORTAL_URL"/)
   assert.match(devRelease, /--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
-  // The head image is cut from the portal's own build, which takes the panel's address too.
-  assert.match(devRelease, /--target head [^\n]*\\\n +--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   // A frontend's errors are filed under the commit its bundle was built from.
-  assert.match(devRelease, /--target web [^\n]*\\\n[^\n]*\\\n +--build-arg VITE_COMMIT="\$COMMIT"/)
+  assert.match(devRelease, WEB_BUILD_ARGS)
+  // The head serves the portal's document, which names the bundles of the portal's image: it is
+  // built with the portal's very arguments, or its document names bundles no image holds.
+  assert.match(devRelease, HEAD_AS_PORTAL)
+  assert.equal((devRelease.match(/--target head/g) ?? []).length, 1)
   const env = read('../infra/live/dev/env.yaml')
   assert.match(env, /^release:\n {2}branch: release\/dev\n {2}path: dev\n/m)
   assert.doesNotMatch(env + stack, /COOLIFY|coolify|release-webhook/)
@@ -1323,10 +1332,12 @@ test('the production release builds every image of the release from the commit, 
   // The portal leads an org to production's panel.
   assert.match(release, /^ {10}PANEL_URL: \$\{\{ vars\.PANEL_URL \}\}$/m)
   assert.match(release, /--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
-  // The head image is cut from the portal's own build, which takes the panel's address too.
-  assert.match(release, /--target head [^\n]*\\\n +--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   // A frontend's errors are filed under the commit its bundle was built from.
-  assert.match(release, /--target web [^\n]*\\\n[^\n]*\\\n +--build-arg VITE_COMMIT="\$COMMIT"/)
+  assert.match(release, WEB_BUILD_ARGS)
+  // The head serves the portal's document, which names the bundles of the portal's image: it is
+  // built with the portal's very arguments, or its document names bundles no image holds.
+  assert.match(release, HEAD_AS_PORTAL)
+  assert.equal((release.match(/--target head/g) ?? []).length, 1)
   assert.match(release, /docker build --no-cache --pull/)
   assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
 })

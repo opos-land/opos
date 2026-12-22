@@ -91,12 +91,17 @@ jobs:
           push opos-tools --target tools
           push opos-backup --target backup
           for app in portal panel admin; do
-            push "opos-$app" --target web --build-arg APP="$app" --build-arg VITE_API_URL="$API_URL" \
-              --build-arg VITE_PORTAL_URL="$PORTAL_URL" --build-arg VITE_PANEL_URL="$PANEL_URL" \
-              --build-arg VITE_COMMIT="$COMMIT"
+            args=(--build-arg APP="$app" --build-arg VITE_API_URL="$API_URL"
+              --build-arg VITE_PORTAL_URL="$PORTAL_URL" --build-arg VITE_PANEL_URL="$PANEL_URL"
+              --build-arg VITE_COMMIT="$COMMIT")
+            push "opos-$app" --target web "${args[@]}"
+            # The head serves the portal's document, which names the bundles of the portal's image:
+            # the same build, from the very same arguments, or the document names bundles no image
+            # holds
+            if [ "$app" = portal ]; then
+              push opos-portal-head --target head "${args[@]}"
+            fi
           done
-          push opos-portal-head --target head --build-arg APP=portal --build-arg VITE_API_URL="$API_URL" \
-            --build-arg VITE_PANEL_URL="$PANEL_URL"
           # Sentry's command-line tool, which uploads the maps the frontends' images hold
           push opos-sourcemaps --target sourcemaps
 

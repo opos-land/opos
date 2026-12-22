@@ -950,14 +950,33 @@ test('the Dev release is a workflow only other workflows call, in the environmen
 
 // The arguments of each frontend's build, which bake the environment and the commit into its bundles
 const WEB_BUILD_ARGS =
-  /^ {12}args=\(--build-arg APP="\$app" --build-arg VITE_API_URL="\$API_URL"\n {14}--build-arg VITE_PORTAL_URL="\$PORTAL_URL" --build-arg VITE_PANEL_URL="\$PANEL_URL"\n {14}--build-arg VITE_COMMIT="\$COMMIT"\)\n {12}push "opos-\$app" --target web "\$\{args\[@\]\}"\n/m
-// The portal's head, cut from the build the portal's image was just made of: the same arguments,
-// right after it, and from the cache of this runner, so that it never builds the portal again
-const HEAD_AS_PORTAL =
-  /^ {12}push "opos-\$app" --target web "\$\{args\[@\]\}"\n(?: {12}#.*\n)+ {12}if \[ "\$app" = portal \]; then\n {14}publish opos-portal-head --target head "\$\{args\[@\]\}"\n {12}fi\n {10}done\n/m
-// Every image but the head is built with no cache; the head alone reuses what this job built
-const PUBLISH_AND_PUSH =
-  /^ {10}publish\(\) \{\n {12}local image=\$1\n {12}shift\n {12}docker build -f infra\/docker\/Dockerfile "\$@" \\\n {14}--label "org\.opencontainers\.image\.revision=\$COMMIT" -t "\$REGISTRY\/\$image:\$COMMIT" \.\n {12}docker push "\$REGISTRY\/\$image:\$COMMIT"\n {10}\}\n {10}push\(\) \{\n {12}publish "\$1" --no-cache --pull "\$\{@:2\}"\n {10}\}\n/m
+  /^ {12}push "opos-\$app" --target web --build-arg APP="\$app" --build-arg VITE_API_URL="\$API_URL" \\\n {14}--build-arg VITE_PORTAL_URL="\$PORTAL_URL" --build-arg VITE_PANEL_URL="\$PANEL_URL" \\\n {14}--build-arg VITE_COMMIT="\$COMMIT"\n {10}done\n/m
+// Every image is built from the commit with no cache, labelled with it and pushed under it
+const BUILD_AND_PUSH =
+  /^ {10}push\(\) \{\n {12}local image=\$1\n {12}shift\n {12}docker build --no-cache --pull -f infra\/docker\/Dockerfile "\$@" \\\n {14}--label "org\.opencontainers\.image\.revision=\$COMMIT" -t "\$REGISTRY\/\$image:\$COMMIT" \.\n {12}docker push "\$REGISTRY\/\$image:\$COMMIT"\n {10}\}\n/m
+// The portal's head, cut from the image of the portal this job just made
+const HEAD_FROM_PORTAL =
+  /^ {10}push opos-portal-head --target head --pull=false \\\n {12}--build-context portal-image="docker-image:\/\/\$REGISTRY\/opos-portal:\$COMMIT"\n/m
+
+// The head serves the portal's document, which names the bundles of the portal's image. A build of
+// its own would name them only as long as it comes out the same as the portal's
+test("the portal's head is cut from the portal's image and builds nothing", () => {
+  const dockerfile = read('../infra/docker/Dockerfile')
+  const stage = dockerfile.split(/^(?=FROM )/m).find((text) => /^FROM \S+ AS head\n/.test(text))
+  assert.ok(stage, 'the Dockerfile has the stage head')
+  assert.deepEqual(
+    [...stage.matchAll(/^(?:COPY|ADD|RUN) .*$/gm)].map(([line]) => line),
+    ['COPY --from=portal-image /head /srv/index.html ./'],
+  )
+  // Without the portal's image the build fails: the stage in its place is empty, and no image of
+  // that name is looked for elsewhere
+  assert.match(dockerfile, /^FROM scratch AS portal-image\n\nFROM /m)
+  for (const workflow of [devRelease, productionRelease]) {
+    assert.match(workflow, HEAD_FROM_PORTAL)
+    assert.equal((workflow.match(/--target head/g) ?? []).length, 1)
+    assert.ok(workflow.search(HEAD_FROM_PORTAL) > workflow.search(WEB_BUILD_ARGS))
+  }
+})
 
 test('the Dev release signs in to the registry with the key on stdin, never in argv', () => {
   const images = job('images', devRelease)
@@ -1219,12 +1238,6 @@ test('OpenTofu gives the Dev release its registry key, its registry and its bran
   assert.match(devRelease, /--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   // A frontend's errors are filed under the commit its bundle was built from.
   assert.match(devRelease, WEB_BUILD_ARGS)
-  // The head serves the portal's document, which names the bundles of the portal's image: it is
-  // built with the portal's very arguments, or its document names bundles no image holds.
-  assert.match(devRelease, HEAD_AS_PORTAL)
-  assert.match(devRelease, PUBLISH_AND_PUSH)
-  assert.equal((devRelease.match(/\bpublish opos-/g) ?? []).length, 1)
-  assert.equal((devRelease.match(/--target head/g) ?? []).length, 1)
   const env = read('../infra/live/dev/env.yaml')
   assert.match(env, /^release:\n {2}branch: release\/dev\n {2}path: dev\n/m)
   assert.doesNotMatch(env + stack, /COOLIFY|coolify|release-webhook/)
@@ -1340,22 +1353,18 @@ test('the production release builds every image of the release from the commit, 
   assert.match(release, /--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   // A frontend's errors are filed under the commit its bundle was built from.
   assert.match(release, WEB_BUILD_ARGS)
-  // The head serves the portal's document, which names the bundles of the portal's image: it is
-  // built with the portal's very arguments, or its document names bundles no image holds.
-  assert.match(release, HEAD_AS_PORTAL)
-  assert.match(release, PUBLISH_AND_PUSH)
-  assert.equal((release.match(/\bpublish opos-/g) ?? []).length, 1)
-  assert.equal((release.match(/--target head/g) ?? []).length, 1)
-  assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
+  assert.match(release, BUILD_AND_PUSH)
+  // No image is built past that function, nor by it from a cache
+  assert.equal((release.match(/docker build/g) ?? []).length, 1)
+  assert.doesNotMatch(release, /--no-cache=|--cache-from/)
 })
 
 // Every image the release pins is pushed by both releases
 test('the releases push every image the release pins', () => {
   for (const workflow of [devRelease, productionRelease]) {
-    const pushed = [
-      ...workflow.matchAll(/^ +(?:push|publish) "?(opos-[a-z$-]+)"? --target/gm),
-    ].flatMap(([, image]) =>
-      image === 'opos-$app' ? ['opos-portal', 'opos-panel', 'opos-admin'] : [image],
+    const pushed = [...workflow.matchAll(/^ +push "?(opos-[a-z$-]+)"? --target/gm)].flatMap(
+      ([, image]) =>
+        image === 'opos-$app' ? ['opos-portal', 'opos-panel', 'opos-admin'] : [image],
     )
     assert.deepEqual(pushed.sort(), [...IMAGES].sort())
   }

@@ -5,10 +5,15 @@
 // environment's overlay at the released commit, every image of the release from the registry at
 // that commit, and the commit on every pod, which the API and the frontends name in X-Opos-Commit.
 // Reads ENVIRONMENT, COMMIT, REGISTRY, REPOSITORY and, for a release started by hand, ATTEMPT from
-// the environment and prints the file.
+// the environment and prints the file. With `mark`, it marks the application on its input with
+// ATTEMPT alone: a rollback's application comes from the generator of the commit it returns to,
+// which may predate the mark, so the release marks it with its own copy of this script, which
+// therefore imports nothing but Node's own modules.
 //
 //   ENVIRONMENT=production COMMIT=<sha> REGISTRY=rg.fr-par.scw.cloud/<namespace> \
 //     REPOSITORY=<owner>/<name> [ATTEMPT=<run id>-<run attempt>] node scripts/release-pin.mjs
+//   ATTEMPT=<run id>-<run attempt> node scripts/release-pin.mjs mark < application.yaml
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 /** The images of a release, as infra/k8s/base names them. */
@@ -55,7 +60,7 @@ export function releaseApplication(env) {
   const { REPOSITORY: repository, ATTEMPT: attempt = '' } = env
   const { branch, again } = ENVIRONMENTS[environment]
   const images = IMAGES.map((name) => `        - ${name}=${registry}/${name}:${commit}`)
-  return [
+  const application = [
     `# The release of ${environment}: the commit ${commit} of ${branch}, written by CI's release job.`,
     `# ${again}`,
     'apiVersion: argoproj.io/v1alpha1',
@@ -76,10 +81,6 @@ export function releaseApplication(env) {
     ...images,
     '      commonAnnotations:',
     `        opos.land/commit: '${commit}'`,
-    // Argo CD's auto-sync tries a commit it failed to sync again only once the source changes, so
-    // a release started by hand, which follows a fix outside the commit such as an applied unit,
-    // names its run: Argo CD tries again, and every pod rolls out
-    ...(attempt ? [`        opos.land/attempt: '${attempt}'`] : []),
     '  destination:',
     '    server: https://kubernetes.default.svc',
     '    namespace: opos',
@@ -89,12 +90,41 @@ export function releaseApplication(env) {
     '      selfHeal: true',
     '',
   ].join('\n')
+  return markAttempt(application, attempt)
 }
 
-/** Prints the application of the release `env` names; 1 with the reason when it cannot. */
-export function main(env, out = console.log, error = console.error) {
+const COMMIT_MARK = '        opos.land/commit: '
+const ATTEMPT_MARK = '        opos.land/attempt: '
+
+/**
+ * The application's YAML `text` with the run `attempt` of a release started by hand under the
+ * commit it names, in place of an earlier one; unmarked for ci's release, whose `attempt` is empty.
+ * Argo CD's auto-sync tries a commit it failed to sync again only once the source changes, so a
+ * release started by hand, which follows a fix outside the commit such as an applied unit, names its
+ * run: Argo CD tries again, and every pod rolls out.
+ */
+export function markAttempt(text, attempt) {
+  if (!SETTINGS.ATTEMPT.test(attempt)) throw new Error(`ATTEMPT cannot be '${attempt}'`)
+  if (attempt === '') return text
+  const lines = text.split('\n').filter((line) => !line.startsWith(ATTEMPT_MARK))
+  const at = lines.findIndex((line) => line.startsWith(COMMIT_MARK))
+  if (at === -1) throw new Error('the application names no commit to mark the attempt under')
+  lines.splice(at + 1, 0, `${ATTEMPT_MARK}'${attempt}'`)
+  return lines.join('\n')
+}
+
+/**
+ * Prints the application of the release `env` names, or with `mark` in `args` the application of
+ * `input` marked with its ATTEMPT, as the generator printed it; 1 with the reason when it cannot.
+ */
+export function main(env, out = console.log, error = console.error, args = [], input = '') {
   try {
-    out(releaseApplication(env))
+    // console.log ends what it prints with the line break the generator's output ends with
+    out(
+      args[0] === 'mark'
+        ? markAttempt(input.replace(/\n$/, ''), env.ATTEMPT ?? '')
+        : releaseApplication(env),
+    )
     return 0
   } catch (refusal) {
     error(refusal.message)
@@ -102,7 +132,14 @@ export function main(env, out = console.log, error = console.error) {
   }
 }
 
-/* node:coverage ignore next 3 */
+/* node:coverage ignore next 10 */
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.exitCode = main(process.env)
+  const args = process.argv.slice(2)
+  process.exitCode = main(
+    process.env,
+    undefined,
+    undefined,
+    args,
+    args[0] === 'mark' ? readFileSync(0, 'utf8') : '',
+  )
 }

@@ -34,7 +34,7 @@ variable "ingress_ip_address" {
 }
 
 variable "spf_includes" {
-  description = "The senders the zone's SPF names beside Transactional Email, such as the zone's own mail provider"
+  description = "The senders the zone's SPF names beside Transactional Email, Email Routing's among them"
   type        = list(string)
 }
 
@@ -76,4 +76,9 @@ variable "delegated_label" {
 variable "delegation_name_servers" {
   description = "The name servers of the delegated zone"
   type        = list(string)
+}
+
+variable "forward_to_secret" {
+  description = "The entered secret holding the addresses the zone's mail is forwarded to, split by commas or lines"
+  type        = string
 }

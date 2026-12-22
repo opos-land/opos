@@ -43,7 +43,7 @@
     "shadcn": "catalog:",
     "tw-animate-css": "catalog:",
     "zod": "catalog:",
-    "zustand": "^5.0.15"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@lingui/cli": "^6.13.0",

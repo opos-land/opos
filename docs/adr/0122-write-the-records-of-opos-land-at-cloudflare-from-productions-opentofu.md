@@ -1,6 +1,6 @@
 # 0122. Write the records of `opos.land` at Cloudflare from production's OpenTofu
 
-- Status: Accepted
+- Status: Superseded by [0198](0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md)
 - Date: 2026-11-30
 
 ## Context

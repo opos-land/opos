@@ -1,5 +1,5 @@
-# The records of a zone at Cloudflare. Values: zone, zone_id, host_labels, spf_includes,
-# delegated_label, delegation_name_servers. From other units' outputs, ingress_ip_address and the
+# The records of a zone at Cloudflare and its inbound mail. Values: zone, zone_id, host_labels,
+# spf_includes, delegated_label, delegation_name_servers, forward_to_secret. From other units' outputs, ingress_ip_address and the
 # tem_* records, come from the stack.
 
 include "root" {
@@ -23,4 +23,5 @@ inputs = {
   spf_includes            = values.spf_includes
   delegated_label         = values.delegated_label
   delegation_name_servers = values.delegation_name_servers
+  forward_to_secret       = values.forward_to_secret
 }

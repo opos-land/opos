@@ -170,6 +170,7 @@ describe('areaOf', () => {
       ['packages/theme/src/cn.ts', 'theme'],
       ['scripts/tests-first.mjs', 'scripts'],
       ['.claude/skills/docs-sync/scripts/check-doc-links.mjs', 'claude'],
+      ['infra/modules/dns/forward.mjs', 'infra'],
     ]) {
       assert.equal(areaOf(path), area, path)
     }

@@ -703,8 +703,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   ([0193](adr/0193-track-errors-with-bugsink-in-the-cluster.md)).
 - Dev's domains sit in a zone delegated from `opos.land`: no credential that changes Dev's
   records reaches production's. Production's OpenTofu writes the records of `opos.land` at
-  Cloudflare, DNS only, the delegation of `dev` among them
+  Cloudflare, none of them proxied, the delegation of `dev` among them
   ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)).
+  Every address of `opos.land` reaches the operators: Cloudflare's Email Routing hands its mail to
+  a Worker that forwards it to each of their addresses, which a secret holds and the repository
+  never names
+  ([0198](adr/0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md)).
 - Every name under `opos.land`, Dev's included, serves https alone with a valid certificate: every
   host answers with HSTS that includes the subdomains. Production's ingress controller writes the
   security headers of every host over the workloads', and the frontends send the same on Dev

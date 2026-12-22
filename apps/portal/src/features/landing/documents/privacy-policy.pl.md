@@ -122,7 +122,7 @@ Na podstawie RODO masz prawo:
 - ich usunięcia;
 - ograniczenia ich przetwarzania;
 - otrzymania danych, które przetwarzamy na podstawie umowy, w formacie nadającym się do odczytu maszynowego, i przeniesienia ich gdzie indziej;
-- sprzeciwu wobec przetwarzania opartego na naszym prawnie uzasadnionym interesie: logów, kopii zapasowych, zgłoszeń profili i map.
+- sprzeciwu wobec przetwarzania opartego na naszym prawnie uzasadnionym interesie albo interesie konwentu: logów, kopii zapasowych, zgłoszeń profili, map i zaproszeń do zespołu konwentu.
 
 Nazwę publiczną oraz imię i nazwisko poprawiasz, a konto usuwasz samodzielnie w ustawieniach konta. W pozostałych sprawach napisz na {{contactEmail}}, najlepiej z adresu e-mail przypisanego do konta. Odpowiemy w ciągu miesiąca. Jeśli nie będziemy pewni, że piszesz ty, poprosimy o potwierdzenie tożsamości. W sprawie danych z zamówienia możesz też napisać do konwentu.
 

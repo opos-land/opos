@@ -98,6 +98,10 @@ describe('PrivacyPage', () => {
         'Zaproszenie do zespołu konwentu wraz z adresem e-mail i uprawnieniami: do jego przyjęcia albo wycofania, a jeśli wygaśnie – jeszcze przez 30 dni. Zaproszenie zawieszonego konwentu może zostać dłużej: do przywrócenia albo usunięcia konwentu.',
       )
       expect(text).not.toContain('niczego nie zapisuje')
+      // Its basis is a legitimate interest, so the invited person may object (GDPR, Art. 21).
+      expect(text).toContain(
+        'sprzeciwu wobec przetwarzania opartego na naszym prawnie uzasadnionym interesie albo interesie konwentu: logów, kopii zapasowych, zgłoszeń profili, map i zaproszeń do zespołu konwentu.',
+      )
     })
 
     it('lists the invitations you sent among what goes with a deleted account', () => {

@@ -1,5 +1,7 @@
-// jsdom has no matchMedia, which the sidebar asks whether the screen is narrow: a wide screen here.
-if (typeof window !== 'undefined' && !window.matchMedia) {
+// The theme asks matchMedia whether the system is dark, and the sidebar listens to it for a narrow
+// screen, whose width it reads from innerWidth. jsdom's own answers for a virtual screen of its
+// choosing, so every query is answered no here: a light system.
+if (typeof window !== 'undefined') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: (query: string): MediaQueryList => ({

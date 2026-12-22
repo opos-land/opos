@@ -15,33 +15,40 @@ issue and documents a workaround.
 
 ## Decision
 
-A migration creates the empty schema `pgrst_no_exposed_schemas` and sets `pgrst.db_schemas` on
-Supabase's `authenticator` role to it, Supabase's own workaround. PostgREST reads its configuration
-from that role's settings before its environment, loads the empty schema without error and still
-exposes nothing. The schema holds no object and grants nothing to any role but its owner, which a
-test of `packages/db` keeps.
+`db:roles` applies Supabase's workaround: it creates the empty schema `pgrst_no_exposed_schemas`
+where it is missing, sets `pgrst.db_schemas` on Supabase's `authenticator` role to it, and tells
+PostgREST to reload. PostgREST reads its configuration from that role's settings before its
+environment, loads the empty schema without error and still exposes nothing. The schema holds no
+object and grants nothing to any role but its owner, which the tests of `db:roles` keep.
+
+`db:roles` runs in every release and after every restore
+([ARCHITECTURE.md, Tenant isolation](../ARCHITECTURE.md#tenant-isolation)), so the setting comes
+back wherever it went missing.
 
 ## Alternatives
 
+- **A migration.** It runs once per database. A dump holds neither the schema nor a role's
+  settings, but it holds the record of the migrations applied, so a restored project would never
+  run it again. A setting reset from the dashboard would also need a new migration.
 - **Leaving the error in the logs.** It costs nothing, but the error count would never be zero, and
   an alert on it would always need this error filtered out.
 - **Filtering the message out where the logs are read.** Each place that reads them would need the
   same filter, and Supabase's own count of the project's errors would still include it.
 - **Running the workaround by hand in the SQL editor.** It would reach only the project it is run
-  on, and nothing would record it.
-- **A check in `db:verify`.** It runs in every release, so a setting reset from the dashboard would
-  stop releases over log noise. The test is enough to keep the migration's effect.
+  on, nothing would record it, and a restore would lose it.
+- **A check in `db:verify`.** It would stop a release over log noise. `db:roles`, which runs just
+  before it, sets the value again anyway.
 
 ## Consequences
 
-- A migration changes a role Supabase owns, the first to do so. The `postgres` role, which runs the
-  migrations both locally and in the releases, holds the admin option on `authenticator`.
-- Turning the Data API on again first resets the setting:
-  `alter role authenticator reset pgrst.db_schemas; notify pgrst;`. Otherwise PostgREST keeps
-  exposing the empty schema.
-- If the Data API toggle in the dashboard resets the setting, the error comes back; a new migration
-  sets it again.
-- Once Supabase fixes the issue, a migration may reset the setting and drop the schema.
+- `db:roles` changes a role Supabase owns. The `postgres` role, which runs it both locally and in
+  the releases, holds the admin option on `authenticator`.
+- PostgREST reloads its configuration and its schema cache in every release, which costs it nothing
+  that matters with an empty schema.
+- Turning the Data API on again means taking the step out of `db:roles` first, then resetting the
+  setting: `alter role authenticator reset pgrst.db_schemas; notify pgrst;`. Otherwise the next
+  release points PostgREST at the empty schema again.
+- Once Supabase fixes the issue, `db:roles` may drop the step, reset the setting and drop the schema.
 
 ## Sources
 

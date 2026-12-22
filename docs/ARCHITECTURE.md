@@ -92,8 +92,9 @@ and an index starting with `tenant_id`.
 | `anon`, `authenticated`, `service_role` | nothing in `public`                                                                                                               | nobody                                                                                                                                |
 
 `pnpm db:roles` ([roles.ts](../packages/db/src/roles.ts)) sets the runtime roles up with their
-timeouts and strips Supabase's default grants; it runs on every new database, after a change to it
-and after every restore.
+timeouts, strips Supabase's default grants and points PostgREST at an empty schema
+([0203](adr/0203-point-postgrest-at-an-empty-schema-while-the-data-api-is-off.md)); it runs on
+every new database, after a change to it, in every release and after every restore.
 
 - **Policy.** A covered table has RLS enabled and forced, and one permissive policy
   `tenant_isolation` with `USING` and `WITH CHECK` both

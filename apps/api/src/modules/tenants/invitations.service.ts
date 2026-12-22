@@ -279,7 +279,7 @@ export class InvitationsService {
   private async standingGrant(
     { grant, sentBy }: Offer,
     { lock }: { lock: boolean },
-  ): Promise<InvitationGrant> {
+  ): Promise<{ grant: InvitationGrant; inviter: Awaited<ReturnType<typeof currentActor>> }> {
     try {
       await (lock ? lockActor : currentActor)(this.members, sentBy)
       const existing = await this.invitations.existingEditions(
@@ -292,7 +292,7 @@ export class InvitationsService {
         editions: grant.editions.filter(({ editionId }) => existing.has(editionId)),
       }
       assertMayInvite(inviter, await this.editionsOf(inviter), standing)
-      return standing
+      return { grant: standing, inviter }
     } catch (error) {
       if (isRefusal(error)) throw revoked()
       throw error
@@ -357,16 +357,19 @@ export class InvitationsService {
       if (confirmedEmail !== offer.email) throw emailMismatch()
       assertStillValid(offer)
       if (await this.invitations.isMember(accountId)) throw alreadyMember()
-      const grant = await this.standingGrant(offer, { lock: true })
+      const { grant, inviter } = await this.standingGrant(offer, { lock: true })
       // The waits in standingGrant may outlast what the invitation grants.
       assertStillValid(offer)
       // After the sender's membership, the order in which the removal of a member locks them too.
       if (claims) {
         // Only a head ends a head's invitation that stands, as when an org adds its address.
-        const pending = await this.standing(await this.invitations.pendingFor(offer.email))
-        const sender = await currentActor(this.members, offer.sentBy)
-        if (pending?.role === 'head' && sender.role !== 'head') throw revoked()
-        await this.invitations.removeFor(offer.email)
+        const checked = await this.invitations.pendingFor(offer.email)
+        if ((await this.standing(checked))?.role === 'head' && inviter.role !== 'head') {
+          throw revoked()
+        }
+        const removed = await this.invitations.removeFor(offer.email)
+        // One sent since that read went unchecked: the refusal rolls its removal back.
+        if (inviter.role !== 'head' && removed.some((id) => id !== checked?.id)) throw revoked()
       } else if (!(await this.invitations.remove(jti))) return this.gone(jti, accountId)
       // The wait for the removal may outlast it too; a refusal now rolls the removal back.
       assertStillValid(offer)

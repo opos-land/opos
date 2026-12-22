@@ -198,11 +198,13 @@ export class InvitationsRepository {
   }
 
   /** Deletes the invitation of an address, given in lowercase, if there is one. */
-  async removeFor(email: string) {
-    await this.context
+  async removeFor(email: string): Promise<string[]> {
+    const gone = await this.context
       .tx()
       .delete(invitations)
       .where(and(eq(invitations.email, email), eq(invitations.tenantId, currentTenantId)))
+      .returning({ id: invitations.id })
+    return gone.map(({ id }) => id)
   }
 
   /** Deletes those of `ids` that expired by `before`, and returns how many. */

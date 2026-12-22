@@ -688,6 +688,30 @@ describe('accepting an invitation that is kept', () => {
     expect(await storedMembership(t.id, invitee.id)).toBeUndefined()
   })
 
+  it("refuses an org's link sent before invitations were kept once a head's invitation comes in", async () => {
+    const email = newAddress()
+    const invitee = await registered(email)
+    const { token } = await legacyLink(email, writerId)
+    // A head's invitation committed right after the acceptance read that none stands.
+    const repository = app.get(InvitationsRepository)
+    const pendingFor = repository.pendingFor.bind(repository)
+    let id: string | undefined
+    const read = vi.spyOn(repository, 'pendingFor').mockImplementation(async (address) => {
+      const found = await pendingFor(address)
+      if (address === email && !id) id = await addInvitation(t.id, headId, { email, role: 'head' })
+      return found
+    })
+
+    const res = await accept(token, invitee.token)
+      .then((answer) => answer)
+      .finally(() => read.mockRestore())
+
+    expect(res.status).toBe(410)
+    expect(res.body).toMatchObject({ code: 'invitation.revoked' })
+    expect((await storedRows('invitations', t.id)).map((row) => row.id)).toEqual([id])
+    expect(await storedMembership(t.id, invitee.id)).toBeUndefined()
+  })
+
   it("lets a head's link sent before invitations were kept end a head's invitation", async () => {
     const email = newAddress()
     const invitee = await registered(email)

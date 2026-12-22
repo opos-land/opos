@@ -35,13 +35,17 @@ echo "Building the api, the tools, the backup, the panel, the portal with the se
 build --target api -t opos-api:check
 build --target tools -t opos-tools:check
 build --target backup -t opos-backup:check
+# The arguments of a release's builds, as its workflows give them; the server beside the portal
+# takes the portal's, as a release builds it
 for app in panel portal admin; do
-  build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" \
-    --build-arg VITE_PORTAL_URL=https://opos-control.invalid \
-    --build-arg VITE_PANEL_URL=https://opos-control.invalid -t "opos-$app:check"
+  args=(--build-arg APP="$app" --build-arg VITE_API_URL="$api_url"
+    --build-arg VITE_PORTAL_URL=https://opos-control.invalid
+    --build-arg VITE_PANEL_URL=https://opos-control.invalid --build-arg VITE_COMMIT="$commit")
+  build --target web "${args[@]}" -t "opos-$app:check"
+  if [ "$app" = portal ]; then
+    build --target head "${args[@]}" -t opos-portal-head:check
+  fi
 done
-build --target head --build-arg APP=portal --build-arg VITE_API_URL="$api_url" \
-  --build-arg VITE_PANEL_URL=https://opos-control.invalid -t opos-portal-head:check
 build --target sourcemaps -t opos-sourcemaps:check
 
 # Without its environment the API stops at the validation, past every import of the bundle
@@ -242,6 +246,20 @@ holds() {
 holds '<meta property="og:site_name" content="OPOS" data-server-head>'
 holds '<link rel="canonical" href="https://opos-control.invalid/privacy" data-server-head>'
 holds '<div id="root"></div>'
+# The document is the server's and its bundles the portal image's: every script and stylesheet it
+# names, the portal serves
+assets=$(grep -oE '/assets/[A-Za-z0-9_.-]+\.(js|css)' <<<"$page" | sort -u || true)
+if ! grep -q '\.js$' <<<"$assets" || ! grep -q '\.css$' <<<"$assets"; then
+  echo "$page" >&2
+  echo "The page the server beside the portal answers names no script or no stylesheet" >&2
+  exit 1
+fi
+for asset in $assets; do
+  if ! curl -fsS -o /dev/null "http://$served_at$asset"; then
+    echo "The page the server beside the portal answers names $asset, which the portal does not serve" >&2
+    exit 1
+  fi
+done
 # The headers are the portal's own, on a page the other server answered
 headers=$(curl -fsS -D - -o /dev/null "http://$served_at/privacy")
 expect "content-type: text/html"
@@ -452,4 +470,4 @@ for age in 13 15; do
   fi
 done
 
-echo "The images build, the api resolves its imports, the tools run past pnpm's check, the backup holds its tools, the frontends serve their routes with their commit, behind basic auth when asked, and the portal's pages come with their head, or without it when the server beside the portal is gone; the error tracker sets itself up twice the same, alerts of the API's new issues alone, takes an error, the portal's source maps and a read, and keeps an error 14 days"
+echo "The images build, the api resolves its imports, the tools run past pnpm's check, the backup holds its tools, the frontends serve their routes with their commit, behind basic auth when asked, and the portal's pages come with their head and the portal's own bundles, or without it when the server beside the portal is gone; the error tracker sets itself up twice the same, alerts of the API's new issues alone, takes an error, the portal's source maps and a read, and keeps an error 14 days"

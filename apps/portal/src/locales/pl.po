@@ -258,8 +258,8 @@ msgid "Analytics"
 msgstr "Analityka"
 
 #: src/features/landing/pages/terms-page.tsx
-msgid "Anyone may report content. A person decides what follows, tells you why by email, and you may contest it."
-msgstr "Każdy może zgłosić treść. O tym, co dalej, decyduje człowiek, uzasadnia to e-mailem, a ty możesz się odwołać."
+msgid "Anyone may report content. A person decides what follows, tells you why by email, and you may contest it within 14 days."
+msgstr "Każdy może zgłosić treść. O tym, co dalej, decyduje człowiek, uzasadnia to e-mailem, a ty możesz się odwołać w ciągu 14 dni."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Apply the code"

@@ -48,6 +48,7 @@ describe('TermsPage', () => {
       expect(text).toContain('your contract is with the convention')
       expect(text).toContain('nothing offensive, hateful or unlawful')
       expect(text).toContain('A person decides')
+      expect(text).toContain('you may contest it within 14 days')
       expect(text).toContain(CONTACT_EMAIL)
     })
 
@@ -83,8 +84,9 @@ describe('TermsPage', () => {
     it('says that an account is for a person of 16 or older, and that a younger attendee needs none', () => {
       const text = terms()
 
-      expect(text).toContain('Konto jest dla osoby, która ukończyła 16 lat.')
-      expect(text).toContain('Młodszy uczestnik nie potrzebuje konta')
+      expect(text).toContain('Konto przeznaczone jest dla osób, które ukończyły 16 lat.')
+      expect(text).toContain('Nie potrzebują go także do udziału w wydarzeniu')
+      expect(text).toContain('może zakupić rodzic, opiekun prawny lub inna osoba')
     })
 
     it('says what a name and a profile may not hold: the rules a takedown rests on', () => {
@@ -104,7 +106,7 @@ describe('TermsPage', () => {
       expect(
         screen.getByRole('heading', { level: 3, name: 'Twoja nazwa publiczna, awatar i profil' }),
       ).toBeTruthy()
-      expect(text).toContain('Twoja nazwa publiczna pokazuje się wszędzie tam')
+      expect(text).toContain('Twoja nazwa publiczna jest widoczna wszędzie tam')
     })
 
     it('says that anyone may report a published profile', () => {
@@ -117,21 +119,27 @@ describe('TermsPage', () => {
       expect(text).toContain('Mogą zdjąć profil')
       // docs/specs/0017-public-name.md, C1.
       expect(text).toContain('Mogą wyczyścić nazwę publiczną konta.')
-      expect(text).toContain('Niczego więcej w treści profilu nie zmieniają.')
+      expect(text).toContain('Administratorzy nie zmieniają niczego więcej w treści profilu.')
       expect(text).toContain('z którą jego zasadą')
     })
 
     it('says how a decision is contested, and names the address to write to', () => {
       const text = terms()
 
-      expect(text).toContain('poproś o sprawdzenie')
+      expect(text).toContain('prosząc o ponowne sprawdzenie')
+      expect(text).toContain(
+        'Odwołanie możesz złożyć w ciągu 14 dni od otrzymania informacji o decyzji',
+      )
+      expect(text).toContain(
+        'Odpowiedzi udzielimy e-mailem w ciągu 14 dni od otrzymania odwołania.',
+      )
       expect(text).toContain(CONTACT_EMAIL)
     })
 
     // The Electronic Services Act, Art. 5: who provides the service.
     it('names who runs OPOS, with the business, its address and NIP', () => {
       expect(terms()).toContain(
-        'OPOS prowadzi Jakub Neumann, prowadzący działalność gospodarczą pod firmą Jakub Neumann Yavi, ul. Kazimierza Morawskiego 5 lok. 127, 30-102 Kraków, NIP 6772248186.',
+        'Platformę prowadzi Jakub Neumann (działalność gospodarcza pod firmą Jakub Neumann Yavi), ul. Kazimierza Morawskiego 5 lok. 127, 30-102 Kraków, NIP: 6772248186.',
       )
     })
 
@@ -140,9 +148,9 @@ describe('TermsPage', () => {
       const text = terms()
 
       expect(text).toContain(
-        'Jedno konto działa na wszystkich konwentach, które z niej korzystają.',
+        'Jedno konto działa na wszystkich wydarzeniach, które z niej korzystają.',
       )
-      expect(text).toContain('Konto i korzystanie z OPOS są bezpłatne.')
+      expect(text).toContain('Konto oraz korzystanie z serwisu są bezpłatne.')
       expect(text).toContain(
         'Lista pokazuje nadchodzące edycje według dnia rozpoczęcia, od najbliższej, a minione według dnia zakończenia, od najpóźniej zakończonej.',
       )
@@ -160,7 +168,7 @@ describe('TermsPage', () => {
     })
 
     it('says what a device needs to use OPOS', () => {
-      expect(terms()).toContain('z włączonym JavaScriptem i plikami cookie')
+      expect(terms()).toContain('z włączonym JavaScript i plikami cookie')
     })
 
     it('says the contract of a ticket is with the convention, and who answers for what', () => {
@@ -186,14 +194,14 @@ describe('TermsPage', () => {
       expect(text).toContain(
         'oświadczenie, że w dobrej wierze uważasz zgłoszenie za dokładne i kompletne',
       )
-      expect(text).toContain('informujemy o tym policję albo prokuraturę')
+      expect(text).toContain('informujemy o tym policję lub prokuraturę')
     })
 
     // Regulation (EU) 2022/2065, Art. 17.
     it('says what the email of an administrator’s decision holds', () => {
       const text = terms()
 
-      expect(text).toContain('Mogą ukryć opinię albo komentarz do niej')
+      expect(text).toContain('Mogą ukryć opinię lub komentarz do niej')
       expect(text).toContain('w tym czy wynika ona ze zgłoszenia')
       expect(text).toContain('możesz dochodzić swoich praw przed sądem')
     })
@@ -252,7 +260,9 @@ describe('TermsPage', () => {
       const text = terms()
 
       expect(text).toContain('korzystasz z niego na tych zasadach do chwili zamknięcia strony')
-      expect(text).toContain('Ostatni główny organizator konwentu najpierw przekazuje tę rolę')
+      expect(text).toContain(
+        'Jeśli jesteś ostatnim głównym organizatorem konwentu, przed usunięciem konta musisz przekazać tę rolę',
+      )
     })
 
     it('says that ending the contract is told by email, with its grounds, decided by a person', () => {
@@ -284,7 +294,7 @@ describe('TermsPage', () => {
     it('says the terms are free to save, and what a change leaves the user and past orders', () => {
       const text = terms()
 
-      expect(text).toContain('Możesz go zapisać albo wydrukować.')
+      expect(text).toContain('Możesz go zapisać lub wydrukować.')
       expect(text).toContain('Jeśli nie zgadzasz się ze zmianą, możesz usunąć konto.')
       expect(text).toContain('Zmiana nie dotyczy zamówień złożonych przed nią.')
     })

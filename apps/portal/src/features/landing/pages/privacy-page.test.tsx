@@ -85,8 +85,8 @@ describe('PrivacyPage', () => {
       const text = policy()
 
       expect(text).toContain('uwierzytelnianie dwuskładnikowe')
-      expect(text).toContain('dziesięć jednorazowych kodów odzyskiwania')
-      expect(text).toContain('przechowujemy wyłącznie skróty')
+      expect(text).toContain('skróty dziesięciu jednorazowych kodów odzyskiwania')
+      expect(text).toContain('Nikt nie odczyta tych kodów z powrotem')
     })
 
     it('names the email that tells you two-factor authentication was turned off', () => {
@@ -126,7 +126,7 @@ describe('PrivacyPage', () => {
         'Twoje konto: imię i nazwisko, nazwa publiczna, adres e-mail i wybrany język interfejsu.',
       )
       expect(text).toContain(
-        'Twoje imię i nazwisko widzą tylko organizatorzy konwentów, u których kupujesz albo z którymi współpracujesz, oraz administratorzy OPOS; twoją nazwę publiczną czyta każdy.',
+        'Twoją nazwę publiczną widzi każdy. Imię i nazwisko widzą tylko administratorzy OPOS oraz organizatorzy konwentów, u których kupujesz albo z którymi współpracujesz.',
       )
       expect(text).toContain(
         'Twoja nazwa publiczna pokazuje się na profilu, a gdy jesteś prelegentem, także w programie; twoje imię i nazwisko nie pokazują się nigdzie.',
@@ -157,12 +157,14 @@ describe('PrivacyPage', () => {
 
       // Every map: the portal's, on the home page and an edition's, and the panel's.
       expect(text).toContain(
-        'Mapy w portalu, na stronie głównej i na stronie edycji, oraz mapa w panelu, na której organizatorzy ustawiają dojazd do miejsca',
+        'Mapy w portalu (na stronie głównej i stronie edycji) oraz mapa dojazdu w panelu organizatora',
       )
       expect(text).toContain('umożliwienie organizatorom wskazania tego miejsca')
-      expect(text).toContain('twój adres IP oraz to, co mówi o sobie')
+      expect(text).toContain(
+        'twój adres IP oraz informacje techniczne wysyłane standardowo przez przeglądarkę',
+      )
       expect(text).toContain('nie przechowuje adresów IP w logach dostępu')
-      expect(text).toContain('nie zapisuje ciasteczek')
+      expect(text).toContain('nie zapisuje plików cookie')
     })
 
     it('says what an error report holds, what is taken out of it, where it stays and for how long', () => {
@@ -171,7 +173,7 @@ describe('PrivacyPage', () => {
       expect(text).toContain('co zawiodło, w którym miejscu kodu OPOS i w której wersji')
       expect(text).toContain('usuwa z niego adresy e-mail i wszystko, co wygląda na hasło')
       expect(text).toContain('pozostają w naszej infrastrukturze w UE')
-      expect(text).toContain('komunikat błędu może przytoczyć wartość')
+      expect(text).toContain('Komunikat błędu może jedynie przytoczyć wartość')
       expect(text).toContain(
         'na swoim kanale w Discordzie, usłudze spoza UE; oba podają nazwę błędu i przytaczają jego komunikat',
       )
@@ -194,7 +196,7 @@ describe('PrivacyPage', () => {
 
       expect(text).toContain('administratorem danych zamówienia jest konwent, który sprzedaje')
       expect(text).toContain('w imieniu konwentu i na jego polecenie')
-      expect(text).toContain('widnieją na każdej stronie jego sklepu i w wiadomościach e-mail')
+      expect(text).toContain('widnieją na każdej stronie sklepu oraz w wiadomościach e-mail')
       expect(text).toContain(
         'Płatność obsługuje dostawca płatności wybrany przez konwent: Przelewy24 albo Stripe.',
       )
@@ -203,8 +205,16 @@ describe('PrivacyPage', () => {
 
     // docs/PRODUCT.md, 10: what an order keeps.
     it('lists what an order holds, a ticket holder’s name as given, not a first and last name', () => {
-      expect(policy()).toContain(
-        'adres e-mail podany w zamówieniu, imię posiadacza akredytacji w formie podanej przez kupującego i jego przedział wiekowy, odpowiedzi w polach dodatkowych edycji, zaakceptowane zgody',
+      const text = policy()
+
+      expect(text).toContain(
+        'adres e-mail podany w zamówieniu, zawartość zamówienia, odpowiedzi w polach dodatkowych edycji, zaakceptowane zgody oraz treść wysłanych wiadomości e-mail',
+      )
+      expect(text).toContain(
+        'Przechowujemy też imię (lub pseudonim) i przedział wiekowy posiadacza akredytacji.',
+      )
+      expect(text).toContain(
+        'OPOS przechowuje tylko kwotę, czas i identyfikator płatności nadany przez dostawcę.',
       )
     })
 
@@ -212,7 +222,9 @@ describe('PrivacyPage', () => {
     it('gives each purpose its legal basis and says what is required for what', () => {
       const text = policy()
 
-      expect(text).toContain('art. 6 ust. 1 RODO')
+      expect(text).toContain(
+        'art. 6 ust. 1 rozporządzenia Parlamentu Europejskiego i Rady (UE) 2016/679 (RODO)',
+      )
       expect(text).toContain('lit. b: umowa, czyli regulamin platformy')
       expect(text).toContain('lit. c')
       expect(text).toContain('lit. f: nasz prawnie uzasadniony interes')
@@ -306,7 +318,7 @@ describe('PrivacyPage', () => {
     })
 
     it('says from when the policy is in force', () => {
-      expect(policy()).toContain('Ta polityka obowiązuje od 21 grudnia 2026.')
+      expect(policy()).toContain('Ta polityka obowiązuje od 21 grudnia 2026 r.')
     })
 
     it('links the supervisory authority and the maps’ own policy in a new tab', () => {

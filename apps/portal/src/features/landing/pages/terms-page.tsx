@@ -62,7 +62,7 @@ export function TermsPage() {
         <li>
           <Trans>
             Anyone may report content. A person decides what follows, tells you why by email, and
-            you may contest it.
+            you may contest it within 14 days.
           </Trans>
         </li>
         <li>

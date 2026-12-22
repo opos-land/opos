@@ -8,37 +8,37 @@ Wyjątkiem są dane z zamówień: administratorem danych zamówienia jest konwen
 
 ## Co przechowujemy
 
-- Twoje konto: imię i nazwisko, nazwa publiczna, adres e-mail i wybrany język interfejsu. Twoje imię i nazwisko widzą tylko organizatorzy konwentów, u których kupujesz albo z którymi współpracujesz, oraz administratorzy OPOS; twoją nazwę publiczną czyta każdy.
-- Twój profil, jeśli go wypełnisz: opis, zaimki, miasto lub region, linki i zainteresowania oraz awatar. Profil jest prywatny, dopóki go nie opublikujesz, a wycofać go możesz w każdej chwili.
-- Jeśli włączysz uwierzytelnianie dwuskładnikowe: sekret twojej aplikacji uwierzytelniającej, przechowywany przez nasz serwis logowania, oraz dziesięć jednorazowych kodów odzyskiwania, z których przechowujemy wyłącznie skróty: nikt nie odczyta kodu z powrotem, ty również.
+- Twoje konto: imię i nazwisko, nazwa publiczna, adres e-mail i wybrany język interfejsu. Twoją nazwę publiczną widzi każdy. Imię i nazwisko widzą tylko administratorzy OPOS oraz organizatorzy konwentów, u których kupujesz albo z którymi współpracujesz.
+- Twój profil, jeśli go wypełnisz: opis, zaimki, miasto lub region, linki i zainteresowania oraz awatar. Profil (poza awatarem) jest prywatny, dopóki go nie opublikujesz, a wycofać go możesz w każdej chwili.
+- Jeśli włączysz uwierzytelnianie dwuskładnikowe: sekret twojej aplikacji uwierzytelniającej (przechowywany przez nasz serwis logowania) oraz skróty dziesięciu jednorazowych kodów odzyskiwania. Nikt nie odczyta tych kodów z powrotem, ty również.
 - To, co robisz na platformie: edycje, na które się zapisujesz, punkty programu, które polubisz, i opinie, które wystawiasz.
-- Gdy kupujesz akredytacje: adres e-mail podany w zamówieniu, imię posiadacza akredytacji w formie podanej przez kupującego i jego przedział wiekowy, odpowiedzi w polach dodatkowych edycji, zaakceptowane zgody, zawartość zamówienia i treść wysłanych do niego wiadomości e-mail. Dane płatności zostają u dostawcy płatności konwentu; OPOS przechowuje tylko kwotę, czas i identyfikator płatności nadany przez dostawcę.
+- Gdy kupujesz akredytacje: adres e-mail podany w zamówieniu, zawartość zamówienia, odpowiedzi w polach dodatkowych edycji, zaakceptowane zgody oraz treść wysłanych wiadomości e-mail. Przechowujemy też imię (lub pseudonim) i przedział wiekowy posiadacza akredytacji. Dane płatności zostają u dostawcy płatności konwentu; OPOS przechowuje tylko kwotę, czas i identyfikator płatności nadany przez dostawcę.
 - Gdy współorganizujesz konwent: twoje członkostwo w jego zespole i twoje uprawnienia.
 
 ## Po co je przechowujemy
 
-Aby prowadzić twoje konto i umożliwiać logowanie; aby konwenty mogły sprzedawać ci akredytacje, wysyłać je i sprawdzać na miejscu; aby przechowywać twoje zapisy na edycje, twój plan i twoje opinie; oraz aby wysyłać wiadomości e-mail, których wymaga twoje konto: potwierdzenie adresu e-mail, reset hasła, powiadomienie o wyłączeniu uwierzytelniania dwuskładnikowego, akredytacje i zaproszenia do zespołu konwentu.
+Przechowujemy te dane, aby prowadzić twoje konto i umożliwiać logowanie. Pozwalają one też zapisywać się na edycje, tworzyć twój plan i publikować opinie. Konwenty wykorzystują je do sprzedaży, wysyłki i sprawdzania akredytacji na miejscu. Dzięki nim wysyłamy również niezbędne wiadomości e-mail: potwierdzenie adresu, reset hasła, powiadomienie o wyłączeniu uwierzytelniania dwuskładnikowego, akredytacje oraz zaproszenia do zespołu konwentu.
 
 ## Podstawy prawne
 
-Każdy cel przetwarzania ma podstawę w art. 6 ust. 1 RODO:
+Każdy cel przetwarzania ma podstawę w art. 6 ust. 1 rozporządzenia Parlamentu Europejskiego i Rady (UE) 2016/679 (RODO):
 
-- Prowadzenie konta i logowanie, także przez Google i z uwierzytelnianiem dwuskładnikowym: lit. b: umowa, czyli regulamin platformy.
-- Profil, nazwa publiczna i awatar, zapisy na edycje, plan, polubienia i opinie: lit. b: umowa.
-- Wiadomości e-mail, których wymaga twoje konto: lit. b: umowa.
-- Członkostwo w zespole konwentu i twoje uprawnienia: lit. b: umowa.
-- Zamówienia, które przetwarzamy w imieniu konwentu: podstawa samego konwentu, czyli lit. b (umowa sprzedaży) i lit. c (jego obowiązki podatkowe i rachunkowe).
-- Rozpatrywanie zgłoszeń profili: lit. f: nasz prawnie uzasadniony interes, czyli bezpieczeństwo użytkowników i zgodność profili z regulaminem.
-- Logi serwera, zgłoszenia błędów, kopie zapasowe i zapis użytego kodu odzyskiwania: lit. f: nasz prawnie uzasadniony interes, czyli bezpieczeństwo i ciągłość działania platformy.
-- Mapy: lit. f, jak opisuje sekcja „Mapy”.
-- Odpowiadanie na wiadomości wysłane na {{contactEmail}}: lit. f: nasz prawnie uzasadniony interes, czyli obsługa twojej sprawy.
-- Ustalenie, dochodzenie i obrona roszczeń: lit. f.
+- Prowadzenie konta i logowanie, także przez Google i z uwierzytelnianiem dwuskładnikowym, lit. b: umowa, czyli regulamin platformy.
+- Profil, nazwa publiczna i awatar, zapisy na edycje, plan, polubienia i opinie, lit. b: umowa.
+- Wiadomości e-mail, których wymaga twoje konto, lit. b: umowa.
+- Członkostwo w zespole konwentu i twoje uprawnienia, lit. b: umowa.
+- Zamówienia, które przetwarzamy w imieniu konwentu, podstawa samego konwentu, czyli lit. b (umowa sprzedaży) i lit. c (jego obowiązki podatkowe i rachunkowe).
+- Rozpatrywanie zgłoszeń profili, lit. f: nasz prawnie uzasadniony interes, czyli bezpieczeństwo użytkowników i zgodność profili z regulaminem.
+- Logi serwera, zgłoszenia błędów, kopie zapasowe i zapis użytego kodu odzyskiwania, lit. f: nasz prawnie uzasadniony interes, czyli bezpieczeństwo i ciągłość działania platformy.
+- Mapy, lit. f, jak opisuje sekcja „Mapy”.
+- Odpowiadanie na wiadomości wysłane na {{contactEmail}}, lit. f: nasz prawnie uzasadniony interes, czyli obsługa twojej sprawy.
+- Ustalenie, dochodzenie i obrona roszczeń, lit. f.
 
-Podanie danych jest dobrowolne. Bez adresu e-mail i nazwy publicznej nie założysz jednak konta, a bez danych w zamówieniu konwent nie sprzeda ci akredytacji. Profil, z zaimkami i zainteresowaniami, oraz awatar są w pełni opcjonalne: nie musisz w nich podawać niczego, co ujawnia na przykład twoje poglądy, wyznanie albo zdrowie.
+Podanie danych jest dobrowolne. Bez adresu e-mail i nazwy publicznej nie założysz jednak konta, a bez danych w zamówieniu konwent nie sprzeda ci akredytacji. Profil (w tym zaimki i zainteresowania) oraz awatar są w pełni opcjonalne. Nie musisz podawać w nich niczego, co ujawnia na przykład twoje poglądy, wyznanie albo zdrowie.
 
 ## Zakupy akredytacji
 
-Gdy kupujesz akredytację, umowę zawierasz z konwentem, a nie z OPOS, a administratorem danych zamówienia jest konwent, którego dane sprzedawcy widnieją na każdej stronie jego sklepu i w wiadomościach e-mail dotyczących zamówienia. Dotyczy to wszystkiego, co zawiera zamówienie, jak wymienia sekcja „Co przechowujemy”. OPOS przechowuje i przetwarza te dane w imieniu konwentu i na jego polecenie.
+Gdy kupujesz akredytację, umowę zawierasz bezpośrednio z konwentem, a nie z OPOS. Administratorem danych zamówienia jest konwent. Jego dane sprzedawcy widnieją na każdej stronie sklepu oraz w wiadomościach e-mail dotyczących zamówienia. OPOS przechowuje i przetwarza te dane w imieniu konwentu i na jego polecenie.
 
 Płatność obsługuje dostawca płatności wybrany przez konwent: Przelewy24 albo Stripe. Dane karty albo rachunku podajesz bezpośrednio jemu. Dostawca jest osobnym administratorem tych danych i stosuje własną politykę prywatności.
 
@@ -84,7 +84,7 @@ Gdy otwierasz OPOS, serwer zapisuje w logach twój adres IP, datę i godzinę, a
 
 ## Błędy
 
-Gdy strona OPOS albo serwer za nią zawiedzie, błąd jest nam zgłaszany: co zawiodło, w którym miejscu kodu OPOS i w której wersji. Zgłoszenie ze strony przechodzi przez nasz serwer, który usuwa z niego adresy e-mail i wszystko, co wygląda na hasło, token lub klucz. Zgłoszenie nie zawiera plików cookie, wysłanych przez ciebie formularzy, zapytań ani niczego z twojego konta, choć komunikat błędu może przytoczyć wartość, na której błąd wystąpił, na przykład wpisaną w pole. Zgłoszenia błędów pozostają w naszej infrastrukturze w UE, czyta je tylko zespół prowadzący OPOS i są przechowywane przez 14 dni. O nowym błędzie zespół dowiaduje się e-mailem i na swoim kanale w Discordzie, usłudze spoza UE; oba podają nazwę błędu i przytaczają jego komunikat. Korzystamy z nich na podstawie naszego prawnie uzasadnionego interesu, jakim jest utrzymanie działania platformy.
+Gdy strona OPOS albo serwer za nią zawiedzie, błąd jest nam zgłaszany: co zawiodło, w którym miejscu kodu OPOS i w której wersji. Zgłoszenie ze strony przechodzi przez nasz serwer, który usuwa z niego adresy e-mail i wszystko, co wygląda na hasło, token lub klucz. Zgłoszenie nie zawiera plików cookie, wysłanych formularzy, zapytań ani danych z twojego konta. Komunikat błędu może jedynie przytoczyć wartość, na której wystąpił problem (na przykład wpisaną w pole). Zgłoszenia błędów pozostają w naszej infrastrukturze w UE, czyta je tylko zespół prowadzący OPOS i są przechowywane przez 14 dni. O nowym błędzie zespół dowiaduje się e-mailem i na swoim kanale w Discordzie, usłudze spoza UE; oba podają nazwę błędu i przytaczają jego komunikat. Korzystamy z nich na podstawie naszego prawnie uzasadnionego interesu, jakim jest utrzymanie działania platformy.
 
 ## Jak długo je przechowujemy
 
@@ -108,7 +108,7 @@ OPOS nie używa śledzących ani reklamowych plików cookie. Twoja sesja logowan
 
 ## Mapy
 
-Mapy w portalu, na stronie głównej i na stronie edycji, oraz mapa w panelu, na której organizatorzy ustawiają dojazd do miejsca, powstają z kafelków OpenFreeMap, usługi firmy Hyperknot Software Kft. z Węgier. Gdy mapa się wczytuje, twoja przeglądarka pobiera je z OpenFreeMap i przekazuje mu przy tym twój adres IP oraz to, co mówi o sobie, jak przy każdej otwieranej stronie. OpenFreeMap nie zapisuje ciasteczek i nie przechowuje adresów IP w logach dostępu; jego logi błędów przechowują adres IP przez 7 dni, a w razie incydentu bezpieczeństwa najwyżej przez 30. Korzystamy z niego na podstawie naszego prawnie uzasadnionego interesu, jakim jest pokazanie ci, gdzie odbywają się konwenty, i umożliwienie organizatorom wskazania tego miejsca. Jak OpenFreeMap przetwarza dane, opisuje [jego polityka prywatności](https://openfreemap.org/privacy/).
+Mapy w portalu (na stronie głównej i stronie edycji) oraz mapa dojazdu w panelu organizatora korzystają z kafelków OpenFreeMap. Jest to usługa firmy Hyperknot Software Kft. z Węgier. Gdy mapa się wczytuje, twoja przeglądarka pobiera je z OpenFreeMap i przekazuje mu przy tym twój adres IP oraz informacje techniczne wysyłane standardowo przez przeglądarkę (takie jak nagłówek User-Agent). OpenFreeMap nie zapisuje plików cookie i nie przechowuje adresów IP w logach dostępu; jego logi błędów przechowują adres IP przez 7 dni, a w razie incydentu bezpieczeństwa najwyżej przez 30 dni. Korzystamy z niego na podstawie naszego prawnie uzasadnionego interesu, jakim jest pokazanie ci, gdzie odbywają się konwenty, i umożliwienie organizatorom wskazania tego miejsca. Jak OpenFreeMap przetwarza dane, opisuje [jego polityka prywatności](https://openfreemap.org/privacy/).
 
 ## Twoje prawa
 
@@ -129,10 +129,10 @@ Masz też prawo wnieść skargę do organu nadzorczego; w Polsce jest nim Prezes
 
 ## Dzieci i posiadacze akredytacji
 
-Konto może założyć osoba, która ukończyła 16 lat. Każdy może zamówić akredytację dla kogoś innego, także dla osoby młodszej, i podaje wtedy w zamówieniu imię posiadacza akredytacji, w wybranej przez siebie formie, oraz jego przedział wiekowy.
+Konto może założyć osoba, która ukończyła 16 lat. Akredytację można jednak zamówić dla kogoś innego, także dla osoby młodszej. W takim przypadku kupujący podaje w zamówieniu imię (lub pseudonim) oraz przedział wiekowy posiadacza akredytacji.
 
 Kupujący powinien poinformować posiadacza akredytacji, że jego dane trafiają do konwentu i do OPOS, i może pokazać mu tę politykę. Posiadacz akredytacji, a w przypadku dziecka jego rodzic lub opiekun, może skorzystać z praw opisanych wyżej: wystarczy napisać do konwentu albo na {{contactEmail}}.
 
 ## Zmiany polityki
 
-Ta polityka obowiązuje od {{inForceFrom}}. Gdy ją zmienimy, zmienimy też tę datę.
+Ta polityka obowiązuje od {{inForceFrom}} r. Gdy ją zmienimy, zmienimy też tę datę.

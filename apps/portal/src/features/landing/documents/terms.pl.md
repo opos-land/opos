@@ -2,11 +2,11 @@
 
 ## Kto prowadzi OPOS
 
-OPOS prowadzi {{person}}, prowadzący działalność gospodarczą pod firmą {{business}}, {{street}}, {{city}}, NIP {{nip}}. Napiszesz do nas na {{contactEmail}}.
+Platformę prowadzi {{person}} (działalność gospodarcza pod firmą {{business}}), {{street}}, {{city}}, NIP: {{nip}}. Napiszesz do nas pod adresem: {{contactEmail}}.
 
 ## Czym jest OPOS
 
-OPOS to platforma konwentów. Jedno konto działa na wszystkich konwentach, które z niej korzystają. Na OPOS możesz:
+OPOS to platforma konwentów. Jedno konto działa na wszystkich wydarzeniach, które z niej korzystają. W serwisie możesz:
 
 - przeglądać nadchodzące konwenty i szukać tych w pobliżu, także bez konta;
 - założyć konto i prowadzić profil;
@@ -15,13 +15,13 @@ OPOS to platforma konwentów. Jedno konto działa na wszystkich konwentach, któ
 - kupować akredytacje na konwenty i odbierać je e-mailem;
 - jako członek zespołu konwentu: prowadzić konwent w panelu organizatora.
 
-Konto i korzystanie z OPOS są bezpłatne. Płacisz tylko za akredytacje, i to konwentowi, nie OPOS.
+Konto oraz korzystanie z serwisu są bezpłatne. Płacisz jedynie za akredytacje, bezpośrednio organizatorom wydarzeń.
 
 Lista pokazuje nadchodzące edycje według dnia rozpoczęcia, od najbliższej, a minione według dnia zakończenia, od najpóźniej zakończonej. Konwenty nie płacą za wyższe miejsce na liście.
 
 ## Twoje konto
 
-Konto jest dla osoby, która ukończyła 16 lat. Młodszy uczestnik nie potrzebuje konta: akredytacja wskazuje swojego posiadacza, ktokolwiek ją zamówił.
+Konto przeznaczone jest dla osób, które ukończyły 16 lat. Osoby młodsze mogą przeglądać serwis bez konta. Nie potrzebują go także do udziału w wydarzeniu: akredytację dla niepełnoletniego uczestnika może zakupić rodzic, opiekun prawny lub inna osoba, ponieważ akredytacja jest imienna i wskazuje bezpośrednio uczestnika.
 
 Jak OPOS postępuje z twoimi danymi osobowymi, opisuje [polityka prywatności](/privacy).
 
@@ -29,7 +29,7 @@ Jak OPOS postępuje z twoimi danymi osobowymi, opisuje [polityka prywatności](/
 
 Przeglądając OPOS bez konta, korzystasz z niego na tych zasadach do chwili zamknięcia strony. Zakładając konto, zawierasz z OPOS umowę na czas nieokreślony.
 
-Konto usuwasz w każdej chwili, bez kosztów i bez podawania przyczyny, w ustawieniach konta. Usunięcie kończy umowę. Kupione akredytacje pozostają ważne. Ostatni główny organizator konwentu najpierw przekazuje tę rolę komuś innemu.
+Konto usuwasz w każdej chwili, bez kosztów i bez podawania przyczyny, w ustawieniach konta. Usunięcie kończy umowę. Kupione akredytacje pozostają ważne. Jeśli jesteś ostatnim głównym organizatorem konwentu, przed usunięciem konta musisz przekazać tę rolę innej osobie.
 
 OPOS może rozwiązać umowę:
 
@@ -40,7 +40,7 @@ Gdy rozwiązujemy umowę, piszemy do ciebie e-mail: co zrobiliśmy, na jakiej po
 
 ## Wymagania techniczne
 
-Do korzystania z OPOS potrzebujesz urządzenia z dostępem do internetu i aktualnej wersji przeglądarki, na przykład Chrome, Firefox, Safari lub Edge, z włączonym JavaScriptem i plikami cookie. Do założenia konta i odbioru akredytacji potrzebujesz adresu e-mail. Do uwierzytelniania dwuskładnikowego potrzebujesz aplikacji uwierzytelniającej.
+Do korzystania z OPOS potrzebujesz urządzenia z dostępem do internetu i aktualnej wersji przeglądarki, na przykład Chrome, Firefox, Safari lub Edge, z włączonym JavaScript i plikami cookie. Do założenia konta i odbioru akredytacji potrzebujesz adresu e-mail. Do uwierzytelniania dwuskładnikowego potrzebujesz aplikacji uwierzytelniającej.
 
 ## Zakupy akredytacji
 
@@ -58,11 +58,11 @@ Kto za co odpowiada:
 
 - Konwent: wykonanie umowy, akredytacja, wstęp na konwent i towary; ceny, zwroty, odstąpienie od umowy, reklamacje akredytacji i towarów; dokumenty sprzedaży.
 - Dostawca płatności konwentu: przyjęcie płatności i jej zwrot na polecenie konwentu.
-- OPOS: działanie platformy, złożenie i zapisanie zamówienia, wysłanie akredytacji e-mailem w imieniu konwentu; reklamacje dotyczące działania platformy.
+- OPOS: działanie platformy, składanie i zapisywanie zamówienia, wysłanie akredytacji e-mailem w imieniu konwentu; reklamacje dotyczące działania platformy.
 
 ## Twoja nazwa publiczna, awatar i profil
 
-Twoja nazwa publiczna pokazuje się wszędzie tam, gdzie twoje konto jest pokazywane wszystkim, a awatar jest publiczny od chwili wgrania. Profil jest prywatny, dopóki go nie opublikujesz. To, co w nim pokazujesz, zależy od ciebie, w granicach tych zasad:
+Twoja nazwa publiczna jest widoczna wszędzie tam, gdzie twoje konto wyświetla się innym użytkownikom, a awatar jest publiczny od chwili wgrania. Profil jest prywatny, dopóki go nie opublikujesz. To, co w nim pokazujesz, zależy od ciebie, w granicach tych zasad:
 
 - Profil i nazwa publiczna są twoje własne. Nie zawierają cudzego zdjęcia, cudzego imienia i nazwiska ani cudzej tożsamości.
 - Nic obraźliwego, nienawistnego ani bezprawnego.
@@ -86,14 +86,15 @@ Zgłoszenie treści bezprawnej zawiera:
 
 Jeśli podasz adres e-mail, potwierdzimy otrzymanie zgłoszenia. Każde zgłoszenie czytają administratorzy OPOS i decydują, co dalej. O decyzji informujemy zgłaszającego i autora treści.
 
-Gdy treść wskazuje na przestępstwo zagrażające życiu lub bezpieczeństwu osób, informujemy o tym policję albo prokuraturę.
+Gdy treść wskazuje na przestępstwo zagrażające życiu lub bezpieczeństwu osób, informujemy o tym policję lub prokuraturę.
 
 ## Co mogą zrobić administratorzy
 
 - Mogą zdjąć profil: przestaje być publiczny, jego awatar zostaje usunięty, a profilu nie da się opublikować, dopóki go nie przywrócą.
 - Mogą wyczyścić nazwę publiczną konta. Możesz wpisać ją ponownie, zgodnie z tymi zasadami.
-- Niczego więcej w treści profilu nie zmieniają.
-- Mogą ukryć opinię albo komentarz do niej, jeśli są bezprawne albo niezgodne z tym regulaminem.
+- Mogą ukryć opinię lub komentarz do niej, jeśli są bezprawne albo niezgodne z tym regulaminem.
+
+Administratorzy nie zmieniają niczego więcej w treści profilu.
 
 Za każdym razem piszą do ciebie e-mail, w którym podają:
 
@@ -114,7 +115,7 @@ Odwołanie od decyzji administratorów opisuje sekcja „Jeśli nie zgadzasz si�
 
 ## Jeśli nie zgadzasz się z decyzją
 
-Zmień profil i poproś o sprawdzenie na jego stronie albo napisz na {{contactEmail}} i podaj powód.
+Procedura odwoławcza dotyczy wszystkich decyzji moderacyjnych administratorów, w tym zdjęcia profilu, wyczyszczenia nazwy publicznej, ukrycia opinii lub komentarza oraz rozwiązania umowy i usunięcia konta. Odwołanie możesz złożyć w ciągu 14 dni od otrzymania informacji o decyzji, pisząc na adres {{contactEmail}} lub prosząc o ponowne sprawdzenie bezpośrednio na stronie profilu po poprawieniu jego treści (gdy profil został zdjęty). W zgłoszeniu podaj adres e-mail powiązany z kontem, wskazanie decyzji, z którą się nie zgadzasz, oraz uzasadnienie swojego stanowiska. Odpowiedzi udzielimy e-mailem w ciągu 14 dni od otrzymania odwołania.
 
 ## Kontakt
 
@@ -122,7 +123,7 @@ Do osób prowadzących OPOS napiszesz na {{contactEmail}}. To nasz punkt kontakt
 
 ## Zmiany regulaminu i prawo właściwe
 
-Regulamin jest bezpłatnie dostępny na tej stronie. Możesz go zapisać albo wydrukować.
+Regulamin jest bezpłatnie dostępny na tej stronie. Możesz go zapisać lub wydrukować.
 
 Regulamin możemy zmienić z ważnej przyczyny: zmiany przepisów, wprowadzenia albo wycofania funkcji OPOS lub potrzeby ochrony bezpieczeństwa użytkowników. Zmieniony regulamin publikujemy na tej stronie z datą, od której obowiązuje. Jeśli nie zgadzasz się ze zmianą, możesz usunąć konto. Zmiana nie dotyczy zamówień złożonych przed nią.
 

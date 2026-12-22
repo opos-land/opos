@@ -1,4 +1,4 @@
-# 0199. Let a convention control the data of its orders
+# 0200. Let a convention control the data of its orders
 
 - Status: Accepted
 - Date: 2026-12-20
@@ -20,7 +20,7 @@ OPOS stores the order, sends its emails and shows it to the convention's organiz
   name and age band, the answers to the edition's custom fields, the consents accepted, what the
   order holds and what its emails said.
 - The business that runs OPOS controls everything else: an account, its profile and what it does on
-  the platform ([0198](0198-name-the-business-that-runs-opos-in-its-privacy-policy.md)).
+  the platform ([0199](0199-name-the-business-that-runs-opos-in-its-privacy-policy.md)).
 - OPOS processes the data of orders on the convention's behalf and on its instructions. A request
   about an order's data that reaches OPOS is passed on to the convention.
 - A payment provider is a separate controller of what a buyer gives it.

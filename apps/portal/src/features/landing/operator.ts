@@ -1,7 +1,7 @@
 /**
  * The controller of the platform's personal data: the business that runs OPOS, as the privacy
  * policy names it under GDPR Art. 13(1)(a)
- * (docs/adr/0198-name-the-business-that-runs-opos-in-its-privacy-policy.md). Its names and its
+ * (docs/adr/0199-name-the-business-that-runs-opos-in-its-privacy-policy.md). Its names and its
  * address are written as registered, and never translated.
  */
 export const OPERATOR = {

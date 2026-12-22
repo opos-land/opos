@@ -572,8 +572,8 @@ order, without the QR code and the order link.
 **A convention controls the data of its orders**; the business that runs OPOS controls the rest, an
 account and what it does on the platform, and processes the data of orders on each convention's
 behalf and on its instructions
-([0199](adr/0199-let-a-convention-control-the-data-of-its-orders.md)). The privacy policy names that
-business ([0198](adr/0198-name-the-business-that-runs-opos-in-its-privacy-policy.md)), the legal
+([0200](adr/0200-let-a-convention-control-the-data-of-its-orders.md)). The privacy policy names that
+business ([0199](adr/0199-name-the-business-that-runs-opos-in-its-privacy-policy.md)), the legal
 basis of each purpose, the services that process the data and what leaves the European Economic
 Area.
 

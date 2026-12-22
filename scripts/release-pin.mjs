@@ -4,10 +4,11 @@
 // docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md): the
 // environment's overlay at the released commit, every image of the release from the registry at
 // that commit, and the commit on every pod, which the API and the frontends name in X-Opos-Commit.
-// Reads ENVIRONMENT, COMMIT, REGISTRY and REPOSITORY from the environment and prints the file.
+// Reads ENVIRONMENT, COMMIT, REGISTRY, REPOSITORY and, for a release started by hand, ATTEMPT from
+// the environment and prints the file.
 //
 //   ENVIRONMENT=production COMMIT=<sha> REGISTRY=rg.fr-par.scw.cloud/<namespace> \
-//     REPOSITORY=<owner>/<name> node scripts/release-pin.mjs
+//     REPOSITORY=<owner>/<name> [ATTEMPT=<run id>-<run attempt>] node scripts/release-pin.mjs
 import { fileURLToPath } from 'node:url'
 
 /** The images of a release, as infra/k8s/base names them. */
@@ -41,6 +42,8 @@ const SETTINGS = {
   // A namespace of Scaleway's Container Registry
   REGISTRY: /^rg\.[a-z]+-[a-z]+\.scw\.cloud\/[a-z0-9][a-z0-9-]*$/,
   REPOSITORY: /^[\w.-]+\/[\w.-]+$/,
+  // The run and its attempt of a release started by hand, empty for ci's
+  ATTEMPT: /^(\d+-\d+)?$/,
 }
 
 /** The application's YAML for the settings of `env`; throws on one it cannot name. */
@@ -49,7 +52,7 @@ export function releaseApplication(env) {
     if (!pattern.test(env[name] ?? '')) throw new Error(`${name} cannot be '${env[name] ?? ''}'`)
   }
   const { ENVIRONMENT: environment, COMMIT: commit, REGISTRY: registry } = env
-  const { REPOSITORY: repository } = env
+  const { REPOSITORY: repository, ATTEMPT: attempt = '' } = env
   const { branch, again } = ENVIRONMENTS[environment]
   const images = IMAGES.map((name) => `        - ${name}=${registry}/${name}:${commit}`)
   return [
@@ -73,6 +76,10 @@ export function releaseApplication(env) {
     ...images,
     '      commonAnnotations:',
     `        opos.land/commit: '${commit}'`,
+    // Argo CD's auto-sync tries a commit it failed to sync again only once the source changes, so
+    // a release started by hand, which follows a fix outside the commit such as an applied unit,
+    // names its run: Argo CD tries again, and every pod rolls out
+    ...(attempt ? [`        opos.land/attempt: '${attempt}'`] : []),
     '  destination:',
     '    server: https://kubernetes.default.svc',
     '    namespace: opos',

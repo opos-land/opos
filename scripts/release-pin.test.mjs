@@ -95,7 +95,27 @@ describe('releaseApplication', () => {
     assert.deepEqual([...IMAGES].sort(), [...images].sort())
   })
 
-  it('refuses an environment, a commit, a registry or a repository it cannot name', () => {
+  // Argo CD's auto-sync tries a commit it failed to sync again only once the application's source
+  // changes: the run of a release started by hand changes it, with the same manifests and images
+  it('marks the source with the run of a release started by hand, and nothing else', () => {
+    const plain = parse(releaseApplication(ENV)).spec.source
+    const again = parse(releaseApplication({ ...ENV, ATTEMPT: '51084990188-1' })).spec.source
+
+    assert.deepEqual(again.kustomize.commonAnnotations, {
+      'opos.land/commit': COMMIT,
+      'opos.land/attempt': '51084990188-1',
+    })
+    assert.notDeepEqual(again, plain)
+    assert.deepEqual(
+      { ...again, kustomize: { ...again.kustomize, commonAnnotations: undefined } },
+      { ...plain, kustomize: { ...plain.kustomize, commonAnnotations: undefined } },
+    )
+    for (const empty of [undefined, '']) {
+      assert.deepEqual(parse(releaseApplication({ ...ENV, ATTEMPT: empty })).spec.source, plain)
+    }
+  })
+
+  it('refuses an environment, a commit, a registry, a repository or a run it cannot name', () => {
     for (const [name, value] of [
       ['ENVIRONMENT', 'staging'],
       ['ENVIRONMENT', 'constructor'],
@@ -106,6 +126,8 @@ describe('releaseApplication', () => {
       ['REGISTRY', 'rg.fr-par.scw.cloud/opos production'],
       ['REPOSITORY', 'opos'],
       ['REPOSITORY', undefined],
+      ['ATTEMPT', '51084990188'],
+      ['ATTEMPT', "1'"],
     ]) {
       assert.throws(() => releaseApplication({ ...ENV, [name]: value }), new RegExp(name), name)
     }

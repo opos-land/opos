@@ -932,7 +932,7 @@ test('the BFF boundary check runs in a Claude Code hook and in lefthook pre-comm
 
 // docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md
 test('the Dev release is a workflow only other workflows call, in the environment dev', () => {
-  assert.match(devRelease, /^on:\n {2}workflow_call:\n\n/m)
+  assert.match(devRelease, /^on:\n {2}workflow_call:\n {4}inputs:\n {6}attempt:\n/m)
   assert.doesNotMatch(devRelease, /workflow_dispatch|^ {2}push:|pull_request/m)
   for (const name of ['images', 'pin']) {
     assert.match(job(name, devRelease), /^ {4}environment:\n {6}name: dev$/m, name)
@@ -1530,6 +1530,27 @@ test('release-production runs only by hand on main, and rolls back without build
   assert.deepEqual(needs(release), ['checks'])
   assert.match(release, CALLS_THE_PRODUCTION_RELEASE)
   assert.match(release, /^ {6}build: \$\{\{ inputs\.commit == '' \}\}$/m)
+})
+
+// Argo CD's auto-sync tries a commit whose sync failed again only once the application changes: a
+// release started by hand names its run and attempt in the pin (scripts/release-pin.mjs), ci's
+// none, so that running it after an apply that fixed the refusal syncs again
+test("a release started by hand names its run in the pin, and ci's release none", () => {
+  const RUN = /^ {6}attempt: \$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}$/m
+  assert.match(job('release', releaseDev), RUN)
+  assert.match(job('release', releaseProduction), RUN)
+  assert.doesNotMatch(ci, /^ {6}attempt:/m)
+  for (const [called, pinner] of [
+    [devRelease, 'ENVIRONMENT=dev node scripts/release-pin.mjs'],
+    [productionRelease, 'ENVIRONMENT=production node scripts/release-pin.mjs'],
+  ]) {
+    assert.match(called, /^ {6}attempt:\n {8}description: .+\n {8}type: string\n {8}default: ''$/m)
+    const step = called.slice(0, called.indexOf(pinner))
+    assert.match(
+      step.slice(step.lastIndexOf('- name:')),
+      /^ {10}ATTEMPT: \$\{\{ inputs\.attempt \}\}$/m,
+    )
+  }
 })
 
 test('OpenTofu gives the production release its keys, its registry and its branch, behind a reviewer', () => {

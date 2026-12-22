@@ -755,7 +755,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   steps and rolls the release out
   ([0159](adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)). Started
   by hand, the `release-dev` workflow releases the head of `develop` the same way, once CI's checks
-  of its push passed, and no other commit. Once the checks of a push to `main` passed and a reviewer of the
+  of its push passed, and no other commit. Argo CD does not try again a commit whose sync failed: a
+  release started by hand names its run in the application it writes, so Argo CD syncs that commit
+  again once what refused it is fixed. Once the checks of a push to `main` passed and a reviewer of the
   GitHub environment `production` approved, CI builds every image of the commit, pushes it to
   production's registry and writes the commit into `release/production`. Argo CD then dumps the
   database, runs the database steps and rolls the release out. A migration keeps the release still

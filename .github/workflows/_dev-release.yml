@@ -13,6 +13,11 @@ name: _dev-release
 # rewrites it. The underscore keeps it apart in the list of workflows: it runs only when called.
 on:
   workflow_call:
+    inputs:
+      attempt:
+        description: The run and its attempt of a release started by hand, which makes Argo CD try a commit it failed to sync again; empty for ci's
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -127,6 +132,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           RELEASE_BRANCH: ${{ vars.RELEASE_BRANCH }}
           RELEASE_PATH: ${{ vars.RELEASE_PATH }}
+          ATTEMPT: ${{ inputs.attempt }}
         run: |
           ENVIRONMENT=dev node scripts/release-pin.mjs > "$RUNNER_TEMP/application.yaml"
           gh auth setup-git

@@ -569,6 +569,14 @@ the amount, the time and the provider's number of the transaction, and nothing o
 account. Of an email of an order it keeps what the email said as it went out, for as long as the
 order, without the QR code and the order link.
 
+**A convention controls the data of its orders**; the business that runs OPOS controls the rest, an
+account and what it does on the platform, and processes the data of orders on each convention's
+behalf and on its instructions
+([0200](adr/0200-let-a-convention-control-the-data-of-its-orders.md)). The privacy policy names that
+business ([0199](adr/0199-name-the-business-that-runs-opos-in-its-privacy-policy.md)), the legal
+basis of each purpose, the services that process the data and what leaves the European Economic
+Area.
+
 **Account deletion is self-service**, after a fresh sign-in, and takes likes, reviews, memberships
 and registrations with it, and the profile, its avatar and the reports of it. Orders stay as the convention's sales records; a last head hands the
 role over first.
@@ -630,8 +638,7 @@ attendees' data, and the admin application run none
 maps of the portal and the panel come from OpenFreeMap with no consent asked: it sets no cookie
 and keeps no IP address in its access logs, and the privacy policy names it
 ([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). **The privacy policy
-and the platform's terms ship with the MVP**, after a legal review, in every
-interface language.
+and the platform's terms ship with the MVP**, in every interface language.
 
 ---
 

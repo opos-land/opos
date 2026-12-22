@@ -951,9 +951,13 @@ test('the Dev release is a workflow only other workflows call, in the environmen
 // The arguments of each frontend's build, which bake the environment and the commit into its bundles
 const WEB_BUILD_ARGS =
   /^ {12}args=\(--build-arg APP="\$app" --build-arg VITE_API_URL="\$API_URL"\n {14}--build-arg VITE_PORTAL_URL="\$PORTAL_URL" --build-arg VITE_PANEL_URL="\$PANEL_URL"\n {14}--build-arg VITE_COMMIT="\$COMMIT"\)\n {12}push "opos-\$app" --target web "\$\{args\[@\]\}"\n/m
-// The portal's head, pushed from the same arguments as the portal's image in the same pass
+// The portal's head, cut from the build the portal's image was just made of: the same arguments,
+// right after it, and from the cache of this runner, so that it never builds the portal again
 const HEAD_AS_PORTAL =
-  /^ {12}push "opos-\$app" --target web "\$\{args\[@\]\}"\n(?: {12}#.*\n)+ {12}if \[ "\$app" = portal \]; then\n {14}push opos-portal-head --target head "\$\{args\[@\]\}"\n {12}fi\n {10}done\n/m
+  /^ {12}push "opos-\$app" --target web "\$\{args\[@\]\}"\n(?: {12}#.*\n)+ {12}if \[ "\$app" = portal \]; then\n {14}publish opos-portal-head --target head "\$\{args\[@\]\}"\n {12}fi\n {10}done\n/m
+// Every image but the head is built with no cache; the head alone reuses what this job built
+const PUBLISH_AND_PUSH =
+  /^ {10}publish\(\) \{\n {12}local image=\$1\n {12}shift\n {12}docker build -f infra\/docker\/Dockerfile "\$@" \\\n {14}--label "org\.opencontainers\.image\.revision=\$COMMIT" -t "\$REGISTRY\/\$image:\$COMMIT" \.\n {12}docker push "\$REGISTRY\/\$image:\$COMMIT"\n {10}\}\n {10}push\(\) \{\n {12}publish "\$1" --no-cache --pull "\$\{@:2\}"\n {10}\}\n/m
 
 test('the Dev release signs in to the registry with the key on stdin, never in argv', () => {
   const images = job('images', devRelease)
@@ -1218,6 +1222,8 @@ test('OpenTofu gives the Dev release its registry key, its registry and its bran
   // The head serves the portal's document, which names the bundles of the portal's image: it is
   // built with the portal's very arguments, or its document names bundles no image holds.
   assert.match(devRelease, HEAD_AS_PORTAL)
+  assert.match(devRelease, PUBLISH_AND_PUSH)
+  assert.equal((devRelease.match(/\bpublish opos-/g) ?? []).length, 1)
   assert.equal((devRelease.match(/--target head/g) ?? []).length, 1)
   const env = read('../infra/live/dev/env.yaml')
   assert.match(env, /^release:\n {2}branch: release\/dev\n {2}path: dev\n/m)
@@ -1337,17 +1343,19 @@ test('the production release builds every image of the release from the commit, 
   // The head serves the portal's document, which names the bundles of the portal's image: it is
   // built with the portal's very arguments, or its document names bundles no image holds.
   assert.match(release, HEAD_AS_PORTAL)
+  assert.match(release, PUBLISH_AND_PUSH)
+  assert.equal((release.match(/\bpublish opos-/g) ?? []).length, 1)
   assert.equal((release.match(/--target head/g) ?? []).length, 1)
-  assert.match(release, /docker build --no-cache --pull/)
   assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
 })
 
 // Every image the release pins is pushed by both releases
 test('the releases push every image the release pins', () => {
   for (const workflow of [devRelease, productionRelease]) {
-    const pushed = [...workflow.matchAll(/^ +push "?(opos-[a-z$-]+)"? --target/gm)].flatMap(
-      ([, image]) =>
-        image === 'opos-$app' ? ['opos-portal', 'opos-panel', 'opos-admin'] : [image],
+    const pushed = [
+      ...workflow.matchAll(/^ +(?:push|publish) "?(opos-[a-z$-]+)"? --target/gm),
+    ].flatMap(([, image]) =>
+      image === 'opos-$app' ? ['opos-portal', 'opos-panel', 'opos-admin'] : [image],
     )
     assert.deepEqual(pushed.sort(), [...IMAGES].sort())
   }

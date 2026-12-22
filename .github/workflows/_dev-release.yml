@@ -79,13 +79,17 @@ jobs:
           # The API's and the database's images are the same for every environment; the frontends
           # bake the environment's API address into their bundles, the panel the portal's URL it
           # links and the portal the panel's, and the commit their errors are filed under. No cache:
-          # a release builds its images from the commit alone
-          push() {
+          # a release builds its images from the commit alone; publish alone reuses what this job
+          # built
+          publish() {
             local image=$1
             shift
-            docker build --no-cache --pull -f infra/docker/Dockerfile "$@" \
+            docker build -f infra/docker/Dockerfile "$@" \
               --label "org.opencontainers.image.revision=$COMMIT" -t "$REGISTRY/$image:$COMMIT" .
             docker push "$REGISTRY/$image:$COMMIT"
+          }
+          push() {
+            publish "$1" --no-cache --pull "${@:2}"
           }
           push opos-api --target api
           push opos-tools --target tools
@@ -96,10 +100,10 @@ jobs:
               --build-arg VITE_COMMIT="$COMMIT")
             push "opos-$app" --target web "${args[@]}"
             # The head serves the portal's document, which names the bundles of the portal's image:
-            # the same build, from the very same arguments, or the document names bundles no image
-            # holds
+            # it is cut from that very build, the stage this job just built from the same arguments,
+            # never from a second build, whose bundles match only while the build is reproducible
             if [ "$app" = portal ]; then
-              push opos-portal-head --target head "${args[@]}"
+              publish opos-portal-head --target head "${args[@]}"
             fi
           done
           # Sentry's command-line tool, which uploads the maps the frontends' images hold

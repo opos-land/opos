@@ -246,12 +246,20 @@ holds() {
 holds '<meta property="og:site_name" content="OPOS" data-server-head>'
 holds '<link rel="canonical" href="https://opos-control.invalid/privacy" data-server-head>'
 holds '<div id="root"></div>'
-# The document is the server's and its bundles the portal image's: what it names, the portal serves
-bundle=$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' <<<"$page" | head -n 1)
-if [ -z "$bundle" ] || ! curl -fsS -o /dev/null "http://$served_at$bundle"; then
-  echo "The page the server beside the portal answers names ${bundle:-no bundle}, which the portal does not serve" >&2
+# The document is the server's and its bundles the portal image's: every script and stylesheet it
+# names, the portal serves
+assets=$(grep -oE '/assets/[A-Za-z0-9_.-]+\.(js|css)' <<<"$page" | sort -u || true)
+if ! grep -q '\.js$' <<<"$assets" || ! grep -q '\.css$' <<<"$assets"; then
+  echo "$page" >&2
+  echo "The page the server beside the portal answers names no script or no stylesheet" >&2
   exit 1
 fi
+for asset in $assets; do
+  if ! curl -fsS -o /dev/null "http://$served_at$asset"; then
+    echo "The page the server beside the portal answers names $asset, which the portal does not serve" >&2
+    exit 1
+  fi
+done
 # The headers are the portal's own, on a page the other server answered
 headers=$(curl -fsS -D - -o /dev/null "http://$served_at/privacy")
 expect "content-type: text/html"

@@ -50,6 +50,10 @@ jobs:
     # when the caller passes its secrets on
     uses: ./.github/workflows/_production-release.yml
     secrets: inherit
+    # Argo CD tries a commit whose sync failed again only once its application changes: the run
+    # changes it, so a release by hand after a fix outside the commit, such as an applied unit,
+    # syncs it again (scripts/release-pin.mjs)
     with:
       commit: ${{ inputs.commit }}
       build: ${{ inputs.commit == '' }}
+      attempt: ${{ github.run_id }}-${{ github.run_attempt }}

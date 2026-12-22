@@ -26,6 +26,10 @@ on:
         description: Whether to build and push the commit's images; a rollback reuses those of its release
         type: boolean
         default: true
+      attempt:
+        description: The run and its attempt of a release started by hand, which makes Argo CD try a commit it failed to sync again; empty for ci's
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -156,6 +160,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           RELEASE_BRANCH: ${{ vars.RELEASE_BRANCH }}
           RELEASE_PATH: ${{ vars.RELEASE_PATH }}
+          ATTEMPT: ${{ inputs.attempt }}
         run: |
           ENVIRONMENT=production node scripts/release-pin.mjs > "$RUNNER_TEMP/application.yaml"
           # git pushes through gh, which reads the App's token from GH_TOKEN; the commit is the

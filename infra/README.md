@@ -296,7 +296,9 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
 - **A release by hand.** When Dev missed the head of `develop`, as after a failed build or a
   cluster made anew, run the `release-dev` workflow on `develop`
   (`gh workflow run release-dev.yml --ref develop`, or Actions, "Run workflow"). It releases the
-  head once CI's checks of its push passed, and refuses it otherwise.
+  head once CI's checks of its push passed, and refuses it otherwise. Argo CD does not try again a
+  commit whose sync failed, such as one that needed a unit applied first: after the apply, run the
+  workflow, whose run marks the release anew so Argo CD syncs it again and every pod rolls out.
 - **A change of the add-ons** is the cluster's managers', in the repository that manages it.
 - **A change of a setting** is an operator's apply of `cluster-config`; the workloads read a
   changed setting at their next rollout.
@@ -452,7 +454,8 @@ list the rules under Custom.
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given
-  an earlier released commit, rolls back to it without building. A commit released before
+  an earlier released commit, rolls back to it without building. Its run marks the release anew,
+  so Argo CD syncs again a commit whose sync failed, once what refused it is applied. A commit released before
   2026-12-05 names Argo CD's `default` project, which admits nothing: Argo CD refuses its sync and
   production keeps the release it runs.
 - **A change of the add-ons or of a setting** is an operator's apply of `cluster-addons` or
@@ -460,7 +463,8 @@ list the rules under Custom.
 - **A new kind in `k8s`** goes into the project of a release,
   `modules/cluster-config/projects/opos.yaml`, in the same change; an operator applies
   `cluster-config` before the release that uses it, or Argo CD refuses that release's sync
-  ([0151](../docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)).
+  ([0151](../docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)),
+  and the release is run again by hand after the apply.
 - **Admins.** The account signs up on the portal with an email address and a password, confirms
   it and turns two-factor authentication on in its settings; then an operator runs
   `mise run deploy:admin:grant production <email>`. It runs `pnpm db:admin:grant` in a Job made

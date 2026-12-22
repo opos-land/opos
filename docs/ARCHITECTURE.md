@@ -634,6 +634,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   ([0092](adr/0092-show-polish-until-a-language-is-chosen.md)).
 - Every user-facing string sits in a macro, plurals in `plural`, its `pl` translation in the same
   commit; `pnpm i18n:check` fails on drift or a missing one.
+- The legal documents of OPOS, the platform's terms and the privacy policy, are the exception: each
+  is one Markdown file in Polish, which binds, shown whole in every interface language under a
+  summary in plain language, which binds nothing and sits in macros like any other screen
+  ([0201](adr/0201-bind-the-legal-documents-in-polish-under-a-summary-in-plain-language.md)).
 - Every [glossary](PRODUCT.md#3-glossary) term has one rendering per locale:
   [glossary.ts](../packages/i18n/src/glossary.ts) declares it with the context `glossary`, the `pl`
   catalog of `packages/i18n` holds its Polish rendering, and every message reuses it. A new term

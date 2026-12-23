@@ -954,9 +954,10 @@ const WEB_BUILD_ARGS =
 // Every image is built from the commit with no cache, labelled with it and pushed under it
 const BUILD_AND_PUSH =
   /^ {10}push\(\) \{\n {12}local image=\$1\n {12}shift\n {12}docker build --no-cache --pull -f infra\/docker\/Dockerfile "\$@" \\\n {14}--label "org\.opencontainers\.image\.revision=\$COMMIT" -t "\$REGISTRY\/\$image:\$COMMIT" \.\n {12}docker push "\$REGISTRY\/\$image:\$COMMIT"\n {10}\}\n/m
-// The portal's head, cut from the image of the portal this job just made
+// The portal's head, cut from the image of the portal this job just made and pushed right after it:
+// a release that failed between the two would leave a rebuilt commit a portal and a head of two builds
 const HEAD_FROM_PORTAL =
-  /^ {10}push opos-portal-head --target head --pull=false \\\n {12}--build-context portal-image="docker-image:\/\/\$REGISTRY\/opos-portal:\$COMMIT"\n/m
+  /^ {10}for app in panel admin portal; do\n(?: {12}.*\n)+ {10}done\n(?: {10}#.*\n)+ {10}push opos-portal-head --target head --pull=false \\\n {12}--build-context portal-image="docker-image:\/\/\$REGISTRY\/opos-portal:\$COMMIT"\n/m
 
 // The head serves the portal's document, which names the bundles of the portal's image. A build of
 // its own would name them only as long as it comes out the same as the portal's
@@ -974,7 +975,6 @@ test("the portal's head is cut from the portal's image and builds nothing", () =
   for (const workflow of [devRelease, productionRelease]) {
     assert.match(workflow, HEAD_FROM_PORTAL)
     assert.equal((workflow.match(/--target head/g) ?? []).length, 1)
-    assert.ok(workflow.search(HEAD_FROM_PORTAL) > workflow.search(WEB_BUILD_ARGS))
   }
 })
 
@@ -1343,7 +1343,7 @@ test('the production release builds every image of the release from the commit, 
   for (const target of ['api', 'tools', 'backup', 'head', 'sourcemaps']) {
     assert.match(release, new RegExp(`--target ${target}\\b`), target)
   }
-  assert.match(release, /for app in portal panel admin; do/)
+  assert.match(release, /for app in panel admin portal; do/)
   assert.match(release, /--build-arg VITE_API_URL="\$API_URL"/)
   // The panel links an edition's page and its shop in production's portal.
   assert.match(release, /^ {10}PORTAL_URL: \$\{\{ vars\.PORTAL_URL \}\}$/m)

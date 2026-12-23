@@ -90,13 +90,14 @@ jobs:
           push opos-api --target api
           push opos-tools --target tools
           push opos-backup --target backup
-          for app in portal panel admin; do
+          for app in panel admin portal; do
             push "opos-$app" --target web --build-arg APP="$app" --build-arg VITE_API_URL="$API_URL" \
               --build-arg VITE_PORTAL_URL="$PORTAL_URL" --build-arg VITE_PANEL_URL="$PANEL_URL" \
               --build-arg VITE_COMMIT="$COMMIT"
           done
           # The head serves the portal's document, which names the bundles of the portal's image: it
-          # is cut from that image, the one this job just made, and builds nothing of its own
+          # is cut from that image, the one this job just made, and builds nothing of its own. It
+          # follows the portal at once, so that no other image's failure parts the two
           push opos-portal-head --target head --pull=false \
             --build-context portal-image="docker-image://$REGISTRY/opos-portal:$COMMIT"
           # Sentry's command-line tool, which uploads the maps the frontends' images hold

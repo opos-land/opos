@@ -172,6 +172,25 @@ describe('the nearest edition of a tenant', () => {
     })
   })
 
+  // The editions are read in no order, so an equal start must not leave the choice to it.
+  it('is the published one of two that start or end together, however they are read', () => {
+    const draft = edition('a', { endsAt: new Date('2027-06-02T18:00:00Z') })
+    const shown = edition('a', { isPublished: true })
+    for (const read of [
+      [draft, shown],
+      [shown, draft],
+    ])
+      expect(nearest(...read)).toMatchObject({ isPublished: true })
+
+    const endedDraft = edition('a', { ...past, startsAt: new Date('2026-05-31T08:00:00Z') })
+    const endedShown = edition('a', { ...past, isPublished: true })
+    for (const read of [
+      [endedDraft, endedShown],
+      [endedShown, endedDraft],
+    ])
+      expect(nearest(...read)).toMatchObject({ isPublished: true })
+  })
+
   it('is the last that ended when none is ahead, and none without an edition', () => {
     expect(
       nearest(

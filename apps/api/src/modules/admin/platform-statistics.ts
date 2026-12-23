@@ -38,15 +38,31 @@ function stageOf(editions: readonly CountedEdition[]): TenantStage {
   return published.some((edition) => edition.shopOpen) ? 'open-shop' : 'published'
 }
 
-/** The one under way or coming that starts first; without one, the last that ended. */
+const isAhead = (edition: CountedEdition | undefined, now: Date) =>
+  edition !== undefined && edition.endsAt > now
+
+const publishedFirst = (a: CountedEdition, b: CountedEdition) =>
+  Number(b.isPublished) - Number(a.isPublished)
+
+/**
+ * The one under way or coming that starts first; without one, the last that ended. Of two at once
+ * the published one, so that the answer never depends on the order the rows were read in.
+ */
 function nearestOf(editions: readonly CountedEdition[], now: Date): CountedEdition | undefined {
-  const ahead = editions.filter((edition) => edition.endsAt > now)
+  const ahead = editions.filter((edition) => isAhead(edition, now))
   return ahead.length > 0
-    ? ahead.reduce((first, edition) => (edition.startsAt < first.startsAt ? edition : first))
-    : editions.reduce<CountedEdition | undefined>(
-        (last, edition) => (last && last.endsAt >= edition.endsAt ? last : edition),
-        undefined,
-      )
+    ? ahead.toSorted(
+        (a, b) =>
+          a.startsAt.getTime() - b.startsAt.getTime() ||
+          publishedFirst(a, b) ||
+          a.endsAt.getTime() - b.endsAt.getTime(),
+      )[0]
+    : editions.toSorted(
+        (a, b) =>
+          b.endsAt.getTime() - a.endsAt.getTime() ||
+          publishedFirst(a, b) ||
+          b.startsAt.getTime() - a.startsAt.getTime(),
+      )[0]
 }
 
 /**
@@ -91,9 +107,9 @@ export function tenantStatistics({
   })
 
   const ahead = counted
-    .filter((tenant) => tenant.nearest && tenant.nearest.endsAt > now)
+    .filter(({ nearest }) => isAhead(nearest, now))
     .toSorted((a, b) => a.nearest!.startsAt.getTime() - b.nearest!.startsAt.getTime())
-  const others = counted.filter((tenant) => !ahead.includes(tenant))
+  const others = counted.filter(({ nearest }) => !isAhead(nearest, now))
 
   const active = counted.filter(({ row }) => !row.suspended)
   const reached = (...stages: TenantStage[]) =>

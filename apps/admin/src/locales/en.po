@@ -453,13 +453,13 @@ msgstr "Nobody reported this profile."
 msgid "Not confirmed"
 msgstr "Not confirmed"
 
-#. Beside the dates of an edition
-#: src/features/statistics/pages/statistics-page.tsx
-msgid "not published"
-msgstr "not published"
-
 #. Editions that are not published
 #: src/features/statistics/pages/statistics-page.tsx
+msgid "Not published"
+msgstr "Not published"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgctxt "an edition"
 msgid "Not published"
 msgstr "Not published"
 

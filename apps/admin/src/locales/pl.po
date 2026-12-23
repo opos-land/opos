@@ -9,7 +9,7 @@ msgstr ""
 
 #: src/features/statistics/pages/statistics-page.tsx
 msgid "{before} in the 30 days before"
-msgstr "{before} w poprzednich 30 dniach"
+msgstr "{before} w ciągu poprzednich 30 dni"
 
 #. A share of the active conventions
 #: src/features/statistics/pages/statistics-page.tsx
@@ -390,11 +390,11 @@ msgstr "Nowe konta"
 
 #: src/features/statistics/pages/statistics-page.tsx
 msgid "New accounts by month"
-msgstr "Nowe konta w kolejnych miesiącach"
+msgstr "Nowe konta według miesięcy"
 
 #: src/features/statistics/components/new-accounts-chart.tsx
 msgid "New accounts of each month"
-msgstr "Nowe konta w każdym miesiącu"
+msgstr "Nowe konta w poszczególnych miesiącach"
 
 #: src/features/statistics/components/new-accounts-chart.tsx
 msgid "New accounts: {count}"
@@ -407,7 +407,7 @@ msgstr "Nowy konwent"
 
 #: src/features/statistics/pages/statistics-page.tsx
 msgid "New in the last 30 days"
-msgstr "Nowe w ostatnich 30 dniach"
+msgstr "Nowe w ciągu ostatnich 30 dni"
 
 #: src/features/access/components/admin-gate.tsx
 msgid "No access"
@@ -453,15 +453,15 @@ msgstr "Nikt nie zgłosił tego profilu."
 msgid "Not confirmed"
 msgstr "Niepotwierdzone"
 
-#. Beside the dates of an edition
-#: src/features/statistics/pages/statistics-page.tsx
-msgid "not published"
-msgstr "nieopublikowana"
-
 #. Editions that are not published
 #: src/features/statistics/pages/statistics-page.tsx
 msgid "Not published"
 msgstr "Nieopublikowane"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgctxt "an edition"
+msgid "Not published"
+msgstr "Nieopublikowana"
 
 #: src/features/profiles/pages/profile-page.tsx
 #: src/features/profiles/pages/profile-reports-page.tsx
@@ -825,11 +825,11 @@ msgstr "Miesiące w tabeli"
 
 #: src/features/statistics/pages/statistics-page.tsx
 msgid "The oldest is from {oldest}"
-msgstr "Najstarsze z {oldest}"
+msgstr "Najstarsze wysłano {oldest}"
 
 #: src/features/statistics/pages/statistics-page.tsx
 msgid "The platform as it is now. A deleted account or convention is in no number, those of past months included. What the conventions sell is not counted."
-msgstr "Stan platformy w tej chwili. Usunięte konta i konwenty nie wchodzą do żadnej liczby, także za minione miesiące. Tego, co konwenty sprzedają, nie liczymy."
+msgstr "Stan platformy w tej chwili. Usunięte konta i konwenty nie są wliczane do żadnej z liczb, również tych za minione miesiące. Tego, co konwenty sprzedają, nie liczymy."
 
 #: src/features/profiles/pages/profile-page.tsx
 msgid "The profile holds nothing."

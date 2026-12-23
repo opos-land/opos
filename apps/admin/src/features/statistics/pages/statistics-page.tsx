@@ -4,6 +4,7 @@ import { formatDateTime, formatFileSize } from '@opos/i18n'
 import { useQuery } from '@tanstack/react-query'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { usePageTitle } from '../../../shared/lib/page-title'
+import { browserTimeZone } from '../../../shared/lib/time-zone'
 import {
   Badge,
   ChartSkeleton,
@@ -27,16 +28,16 @@ import { NewAccountsChart } from '../components/new-accounts-chart'
 import { Tile, Tiles } from '../components/tiles'
 import { STAGE_LABELS } from '../model/stages'
 
-/** A report belongs to no tenant, so its date is read in the browser's time zone, as the log's. */
-const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
-
-const number = (value: number) => new Intl.NumberFormat(activeLocale()).format(value)
-
-/** `part` of `whole` as a percentage, or null when there is nothing to take a share of. */
-const share = (part: number, whole: number) =>
-  whole === 0
-    ? null
-    : new Intl.NumberFormat(activeLocale(), { style: 'percent' }).format(part / whole)
+/** Numbers as the interface language writes them. */
+function useNumbers() {
+  const { i18n } = useLingui()
+  return {
+    number: (value: number) => i18n.number(value),
+    /** `part` of `whole` as a percentage, or null when there is nothing to take a share of. */
+    share: (part: number, whole: number) =>
+      whole === 0 ? null : i18n.number(part / whole, { style: 'percent' }),
+  }
+}
 
 /** The days an edition takes, in the time zone of its convention. */
 const days = (edition: { startsAt: string; endsAt: string }, timeZone: string) =>
@@ -52,6 +53,7 @@ const days = (edition: { startsAt: string; endsAt: string }, timeZone: string) =
 export function StatisticsPage() {
   const { t } = useLingui()
   usePageTitle(t`Statistics`)
+  const { number } = useNumbers()
   const statistics = useQuery(statisticsOptions())
   const title = <Trans>Statistics</Trans>
   const description = (
@@ -66,7 +68,10 @@ export function StatisticsPage() {
       <main className="py-6">
         <PageSkeleton title={title} description={description}>
           <div className="flex flex-col gap-6">
-            <TilesSkeleton />
+            <TilesSkeleton count={2} />
+            <TilesSkeleton count={6} />
+            <TilesSkeleton count={4} />
+            <TilesSkeleton count={5} />
             <ChartSkeleton />
             <TableSkeleton columns={4} />
           </div>
@@ -110,7 +115,7 @@ export function StatisticsPage() {
       </Section>
       <Accounts accounts={accounts} />
       <Section title={<Trans>New accounts by month</Trans>}>
-        <NewAccountsChart months={months} number={number} />
+        <NewAccountsChart months={months} />
       </Section>
       <Section title={<Trans>Every convention</Trans>}>
         {tenantRows.length === 0 ? (
@@ -126,6 +131,7 @@ export function StatisticsPage() {
 }
 
 function Waiting({ waiting }: { waiting: AdminStatistics['waiting'] }) {
+  const { number } = useNumbers()
   const oldest =
     waiting.oldestOpenReportAt &&
     formatDateTime(new Date(waiting.oldestOpenReportAt), activeLocale(), browserTimeZone(), {
@@ -156,6 +162,7 @@ function Waiting({ waiting }: { waiting: AdminStatistics['waiting'] }) {
 
 /** The conventions, then how many of the active ones reached each stage, the furthest last. */
 function Conventions({ tenants }: { tenants: AdminStatistics['tenants'] }) {
+  const { number, share } = useNumbers()
   const ofActive = (reached: number) => {
     const percent = share(reached, tenants.active)
     return (
@@ -197,6 +204,7 @@ function Conventions({ tenants }: { tenants: AdminStatistics['tenants'] }) {
 }
 
 function Accounts({ accounts }: { accounts: AdminStatistics['accounts'] }) {
+  const { number, share } = useNumbers()
   const ofConfirmed = (part: number) => {
     const percent = share(part, accounts.confirmed)
     return (
@@ -273,9 +281,9 @@ function ConventionsTable({ rows }: { rows: TenantStatistics[] }) {
                 <div className="flex flex-wrap items-center gap-2">
                   {days(row.nearestEdition, row.timezone)}
                   {!row.nearestEdition.isPublished && (
-                    <span className="text-muted-foreground">
-                      <Trans comment="Beside the dates of an edition">not published</Trans>
-                    </span>
+                    <Badge variant="outline">
+                      <Trans context="an edition">Not published</Trans>
+                    </Badge>
                   )}
                 </div>
               ) : (

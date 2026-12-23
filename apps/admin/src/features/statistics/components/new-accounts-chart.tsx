@@ -1,4 +1,4 @@
-import { Trans } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { type AdminStatistics } from '@opos/contract'
 import { formatDateTime } from '@opos/i18n'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
@@ -7,6 +7,7 @@ import {
   type ChartConfig,
   ChartContainer,
   ChartTooltip,
+  ChartTooltipContent,
   Table,
   TableBody,
   TableCell,
@@ -26,51 +27,32 @@ const written = (month: string, options: Intl.DateTimeFormatOptions) =>
 const inFull = (month: string) => written(month, { month: 'long', year: 'numeric' })
 const short = (month: string) => written(month, { month: 'short' })
 
-/** What the pointer is over: the month and how many accounts were created in it. */
-function MonthTooltip({
-  active,
-  payload,
-  number,
-}: {
-  active?: boolean
-  payload?: readonly { payload?: Month }[]
-  number: (value: number) => string
-}) {
-  const month = payload?.[0]?.payload
-  if (!active || !month) return null
-  const count = number(month.accounts)
-  return (
-    <dl className="border-border/50 bg-background grid min-w-36 gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shadow-xl">
-      <dt className="font-medium">{inFull(month.month)}</dt>
-      <dd className="tabular-nums">
-        <Trans>New accounts: {count}</Trans>
-      </dd>
-    </dl>
-  )
-}
-
 /**
  * The accounts created in each month, a bar a month, and under the chart the same numbers as a
  * table, for a reader no chart reaches.
  */
-export function NewAccountsChart({
-  months,
-  number,
-}: {
-  months: Month[]
-  number: (value: number) => string
-}) {
+export function NewAccountsChart({ months }: { months: Month[] }) {
+  const { t, i18n } = useLingui()
+  const number = (value: number) => i18n.number(value)
+
   return (
     <>
       <ChartContainer config={CHART} className="aspect-auto h-56 w-full" aria-hidden>
-        <BarChart data={months} margin={{ top: 8, right: 12, left: 0 }}>
+        <BarChart
+          data={months}
+          margin={{ top: 8, right: 12, left: 0 }}
+          // Hidden from a screen reader, so no stop for the keyboard either.
+          accessibilityLayer={false}
+        >
           <CartesianGrid vertical={false} />
+          {/* An axis is drawn anew only when one of its props changes, so each gets its format as a
+              new function: they follow a change of the language. */}
           <XAxis
             dataKey="month"
             tickLine={false}
             axisLine={false}
             tickMargin={8}
-            tickFormatter={short}
+            tickFormatter={(month: string) => short(month)}
           />
           <YAxis
             tickLine={false}
@@ -80,7 +62,17 @@ export function NewAccountsChart({
             allowDecimals={false}
             tickFormatter={number}
           />
-          <ChartTooltip content={<MonthTooltip number={number} />} />
+          <ChartTooltip
+            content={
+              <ChartTooltipContent
+                labelFormatter={(month) => typeof month === 'string' && inFull(month)}
+                formatter={(value) => {
+                  const count = number(Number(value))
+                  return t`New accounts: ${count}`
+                }}
+              />
+            }
+          />
           <Bar
             dataKey="accounts"
             fill="var(--color-accounts)"
@@ -90,7 +82,7 @@ export function NewAccountsChart({
           />
         </BarChart>
       </ChartContainer>
-      <details className="text-sm">
+      <details className="text-body">
         <summary className="w-fit cursor-pointer underline">
           <Trans>The months as a table</Trans>
         </summary>

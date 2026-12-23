@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import { type AdminStatistics, type TenantStatistics } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { cleanup, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -102,6 +102,12 @@ async function tile(section: string, label: string) {
     .map((node) => node.textContent)
 }
 
+/** jsdom lays nothing out, and a chart whose box has no size draws nothing. */
+function sizeTheChart() {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(224)
+}
+
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
 })
@@ -111,7 +117,11 @@ beforeEach(() => {
   readStatistics.mockResolvedValue(statistics())
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
 
 describe('StatisticsPage', () => {
   it('says what waits for an admin, and leads to each list', async () => {
@@ -176,18 +186,59 @@ describe('StatisticsPage', () => {
     renderPage()
 
     const section = await screen.findByRole('region', { name: 'New accounts by month' })
-    const table = within(section).getByRole('table', { hidden: true })
-    const rows = within(table).getAllByRole('row', { hidden: true })
+    const table = within(section).getByRole('table', { name: 'New accounts of each month' })
+    const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(13)
     expect(rows[1]!.textContent).toBe('April 20260')
     expect(rows[12]!.textContent).toBe('March 20277')
   })
 
-  it('lists every convention with its stage, its nearest edition and its files', async () => {
+  it('names the months under the chart in the language the admin changes to', async () => {
+    sizeTheChart()
+    const { container } = renderPage()
+    await screen.findByRole('region', { name: 'New accounts by month' })
+    const lastMonth = () =>
+      [...container.querySelectorAll('.recharts-xAxis-tick-labels text')].at(-1)?.textContent
+    expect(lastMonth()).toBe('Mar')
+
+    act(() => i18n.loadAndActivate({ locale: 'pl', messages: {} }))
+
+    expect(lastMonth()).toBe('mar')
+  })
+
+  // The chart is hidden from a screen reader, which the table serves: a stop in it would say nothing.
+  it('names the month under the pointer in full, with its new accounts', async () => {
+    sizeTheChart()
+    const { container } = renderPage()
+    await screen.findByRole('region', { name: 'New accounts by month' })
+
+    fireEvent.mouseMove(container.querySelector('.recharts-wrapper')!, {
+      clientX: 850,
+      clientY: 100,
+    })
+
+    const tooltip = await waitFor(() => {
+      const shown = container.querySelector('.recharts-tooltip-wrapper')
+      expect(shown?.textContent).not.toBe('')
+      return shown
+    })
+    expect(tooltip?.textContent).toBe('March 2027New accounts: 7')
+  })
+
+  it('leaves nothing in the hidden chart for the keyboard to stop at', async () => {
+    sizeTheChart()
+    const { container } = renderPage()
+    await screen.findByRole('region', { name: 'New accounts by month' })
+
+    expect(container.querySelectorAll('[aria-hidden] svg.recharts-surface')).toHaveLength(1)
+    expect(container.querySelectorAll('[aria-hidden] [tabindex="0"]')).toHaveLength(0)
+  })
+
+  it('lists every convention with its stage, its nearest edition and its files, in the order given', async () => {
     readStatistics.mockResolvedValue(
       statistics({
         tenantRows: [
-          row(),
+          row({ name: 'Convention Z' }),
           row({
             id: '00000000-0000-4000-8000-00000000000b',
             name: 'Convention B',
@@ -225,8 +276,8 @@ describe('StatisticsPage', () => {
           .map((cell) => cell.textContent?.replace(/\s/g, ' ')),
       )
     expect(cells).toEqual([
-      ['Convention A', 'Shop open', 'Jun 1 – 3, 2027', '5 MB'],
-      ['Convention B', 'Edition published', 'Jul 9 – 11, 2027not published', '5 MB'],
+      ['Convention Z', 'Shop open', 'Jun 1 – 3, 2027', '5 MB'],
+      ['Convention B', 'Edition published', 'Jul 9 – 11, 2027Not published', '5 MB'],
       ['Convention C', 'Suspended', '—', '0 bytes'],
     ])
   })
@@ -262,7 +313,8 @@ describe('StatisticsPage', () => {
     expect(await tile('Conventions', 'With an edition')).toEqual(['0'])
     expect(await tile('Accounts', 'With a published profile')).toEqual(['0'])
     expect(screen.getByText('No convention has been created yet.')).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'New accounts by month' })).toBeTruthy()
+    const conventions = screen.getByRole('region', { name: 'Every convention' })
+    expect(within(conventions).queryByRole('table')).toBeNull()
   })
 
   it('says what is in no number: what was deleted, and what the conventions sell', async () => {

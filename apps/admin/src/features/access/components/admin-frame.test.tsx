@@ -6,7 +6,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { signOut } from '../../auth'
-import { FRAME_CLASSES, FRAME_HEADER_CLASSES, FRAME_TABS_CLASSES } from '../../../shared/ui'
+import {
+  FRAME_CLASSES,
+  FRAME_HEADER_CLASSES,
+  FRAME_TABS_CLASSES,
+  NavigationSkeleton,
+} from '../../../shared/ui'
 import { AdminFrame, AdminNavigation } from './admin-frame'
 
 // The theme toggle and the language switcher have tests of their own.
@@ -126,6 +131,17 @@ describe('AdminNavigation', () => {
     renderFrame(path)
 
     expect(current()).toEqual([label])
+  })
+
+  it('has as many tabs as the wait before it draws', () => {
+    renderFrame('/')
+    const tabs = screen.getAllByRole('link').length
+    cleanup()
+
+    const { container } = renderWithProviders(<NavigationSkeleton />)
+    expect(
+      container.querySelectorAll('[data-slot=skeleton-navigation] > [data-slot=skeleton]'),
+    ).toHaveLength(tabs)
   })
 
   it('marks nothing on a page that is not found', () => {

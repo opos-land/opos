@@ -22,7 +22,7 @@ export function Tile({
     <div className="flex min-w-0 flex-col gap-1">
       <dt className="text-muted-foreground text-body">
         {to ? (
-          <Link to={to} className="hover:text-foreground underline underline-offset-4">
+          <Link to={to} className="text-primary underline">
             {label}
           </Link>
         ) : (

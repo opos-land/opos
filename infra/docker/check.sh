@@ -35,17 +35,22 @@ echo "Building the api, the tools, the backup, the panel, the portal with the se
 build --target api -t opos-api:check
 build --target tools -t opos-tools:check
 build --target backup -t opos-backup:check
-# The arguments of a release's builds, as its workflows give them; the server beside the portal
-# takes the portal's, as a release builds it
+# The arguments of a release's builds, as its workflows give them
 for app in panel portal admin; do
-  args=(--build-arg APP="$app" --build-arg VITE_API_URL="$api_url"
-    --build-arg VITE_PORTAL_URL=https://opos-control.invalid
-    --build-arg VITE_PANEL_URL=https://opos-control.invalid --build-arg VITE_COMMIT="$commit")
-  build --target web "${args[@]}" -t "opos-$app:check"
-  if [ "$app" = portal ]; then
-    build --target head "${args[@]}" -t opos-portal-head:check
-  fi
+  build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" \
+    --build-arg VITE_PORTAL_URL=https://opos-control.invalid \
+    --build-arg VITE_PANEL_URL=https://opos-control.invalid \
+    --build-arg VITE_COMMIT="$commit" -t "opos-$app:check"
 done
+# The server beside the portal is cut from the portal's image, as a release cuts it. Without that
+# image it is no image at all, not even with the arguments a build of the portal takes
+build --target head --build-context portal-image=docker-image://opos-portal:check \
+  -t opos-portal-head:check
+if build --target head --build-arg APP=portal --build-arg VITE_API_URL="$api_url" \
+  --build-arg VITE_PANEL_URL=https://opos-control.invalid 2>/dev/null; then
+  echo "The server beside the portal was built without the portal's image" >&2
+  exit 1
+fi
 build --target sourcemaps -t opos-sourcemaps:check
 
 # Without its environment the API stops at the validation, past every import of the bundle
@@ -128,15 +133,17 @@ expect "x-content-type-options: nosniff"
 # The portal runs without a commit, as a build outside a deployment does
 expect "x-opos-commit: unknown"
 
-status=$(curl -s -o /dev/null -w '%{http_code}' "http://$portal_at/assets/missing.js")
-if [ "$status" != 404 ]; then
-  echo "A missing built file answered $status, not 404" >&2
-  exit 1
-fi
+# A built file is kept for good, and the answer that one is missing never: a browser that asked
+# while a release rolled out would otherwise go on without the file once it is there
+headers=$(curl -sS -D - -o /dev/null "http://$portal_at/assets/missing.js")
+expect "^HTTP/[0-9.]* 404"
+expect "cache-control: no-store"
 
 # The bundle carries the debug ID the error tracker matches its map by; the map is not served, and
 # waits outside what Caddy serves for the sourcemaps Job, with the same ID
 script=$(curl -fsS "http://$portal_at/" | grep -o '/assets/index-[A-Za-z0-9_-]*\.js' | head -n 1)
+headers=$(curl -fsS -D - -o /dev/null "http://$portal_at$script")
+expect "cache-control: public, max-age=31536000, immutable"
 debug_id=$(curl -fsS "http://$portal_at$script" | grep -o 'debugId=[0-9a-f-]*' | head -n 1 | cut -d= -f2)
 if [ -z "$debug_id" ]; then
   echo "The portal's bundle $script carries no debug ID" >&2
@@ -277,11 +284,9 @@ fi
 page=$(curl -s "http://$served_at/no/such/page")
 holds '<meta name="robots" content="noindex" data-server-head>'
 holds '<div id="root"></div>'
-status=$(curl -s -o /dev/null -w '%{http_code}' "http://$served_at/assets/missing.js")
-if [ "$status" != 404 ]; then
-  echo "A missing built file answered $status beside the other server, not 404" >&2
-  exit 1
-fi
+headers=$(curl -sS -D - -o /dev/null "http://$served_at/assets/missing.js")
+expect "^HTTP/[0-9.]* 404"
+expect "cache-control: no-store"
 
 # Where to report a vulnerability, a file of the build in plain text as RFC 9116 asks
 headers=$(curl -fsS -D - -o /dev/null "http://$served_at/.well-known/security.txt")

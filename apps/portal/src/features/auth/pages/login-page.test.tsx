@@ -68,6 +68,14 @@ describe('LoginPage ?error=', () => {
     )
   })
 
+  it('carries the page to return to into the way to a password reset', () => {
+    renderLogin('?redirect=%2Fconvention-a')
+
+    expect(screen.getByRole('link', { name: 'Forgot your password?' }).getAttribute('href')).toBe(
+      '/forgot-password?redirect=%2Fconvention-a',
+    )
+  })
+
   it('leaves a browser holding a session for the page it asked for', () => {
     useSession.setState({
       status: 'ready',

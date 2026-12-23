@@ -2,7 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type EditionListPeriod } from '@opos/contract'
 import { cn } from 'cn'
 import { useId } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
 import {
@@ -19,6 +19,7 @@ import {
   Skeleton,
   SKELETON_CLASSES,
 } from '../../../shared/ui'
+import { loginPath, registerPath, signInReturnFor } from '../../auth'
 import { EditionDirectory, EditionsOnMap } from '../../conventions'
 import { PeriodTimeline } from '../components/period-timeline'
 import { ArrowRightIcon, PersonIcon, TicketIcon } from '../../../shared/ui'
@@ -124,6 +125,7 @@ export function LandingPage() {
   const status = useSession((state) => state.status)
   const account = useSession((state) => state.account)
   const [params] = useSearchParams()
+  const returnTo = signInReturnFor(useLocation())
   const period: EditionListPeriod = params.get('editions') === 'past' ? 'past' : 'coming'
 
   // Most of the audience is no one signed in: while the session is read the hero keeps the
@@ -157,11 +159,11 @@ export function LandingPage() {
                 <ActionBlocks />
               ) : (
                 <>
-                  <Link to="/register" className={callToActionClass}>
+                  <Link to={registerPath(returnTo)} className={callToActionClass}>
                     <ArrowRightIcon aria-hidden />
                     <Trans>Create an account</Trans>
                   </Link>
-                  <Link to="/login" className={secondaryActionClass}>
+                  <Link to={loginPath(returnTo)} className={secondaryActionClass}>
                     <PersonIcon aria-hidden />
                     <Trans>Sign in</Trans>
                   </Link>

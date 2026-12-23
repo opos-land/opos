@@ -54,7 +54,7 @@ export function LoginPage() {
         returnTo={returnTo}
         onSignedIn={() => void navigate(returnTo, { replace: true })}
       />
-      <Link to="/forgot-password" className={cn(linkClass, 'text-body')}>
+      <Link to={withRedirect('/forgot-password', returnTo)} className={cn(linkClass, 'text-body')}>
         <Trans>Forgot your password?</Trans>
       </Link>
       <p className="text-muted-foreground text-center text-body">

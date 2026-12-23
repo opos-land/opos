@@ -1,5 +1,5 @@
 import { SIGNED_IN_HOME } from '../../../shared/config/routes'
-import { safeRedirect } from './redirect'
+import { isAt, signInReturnFor } from './sign-in-return'
 
 /** The code screen of two-factor authentication. */
 export const MFA_PATH = '/auth/mfa'
@@ -26,15 +26,12 @@ export async function withMfaReturn<T>(path: string, call: () => Promise<T>): Pr
 }
 
 /**
- * Where the code screen returns to when an answer of `location` wants the code: the
- * `?redirect=` target of a sign-in; `/auth/confirm` for a link, without its token, which is not
- * spent and must not reach a path; the page itself otherwise. Only a path inside the portal is a target.
+ * Where the code screen returns to when an answer of `location` wants the code: `/auth/confirm`
+ * for a link, without its token, which is not spent and must not reach a path; where a sign-in
+ * started there returns to otherwise.
  */
 export function mfaReturnFor({ pathname, search }: { pathname: string; search: string }): string {
   if (named) return named
-  if (pathname === '/login' || pathname === '/register') {
-    return safeRedirect(new URLSearchParams(search).get('redirect'))
-  }
-  if (pathname === '/auth/confirm') return pathname
-  return safeRedirect(pathname + search)
+  if (isAt('/auth/confirm', pathname)) return '/auth/confirm'
+  return signInReturnFor({ pathname, search })
 }

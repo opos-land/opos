@@ -19,8 +19,8 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-async function request() {
-  renderWithProviders(<ForgotPasswordPage />)
+async function request(search = '') {
+  renderWithProviders(<ForgotPasswordPage />, { url: `/forgot-password${search}` })
   const user = userEvent.setup()
   await user.type(screen.getByLabelText('Email'), 'ada@example.test')
   await user.click(screen.getByRole('button', { name: 'Send the link' }))
@@ -36,6 +36,25 @@ describe('ForgotPasswordPage', () => {
     expect((await screen.findByRole('status')).textContent).toContain(
       'If an account uses ada@example.test',
     )
+  })
+
+  it('returns to the page the sign-in was asked for on, through the link or back to sign-in', async () => {
+    vi.mocked(sendPasswordLink).mockResolvedValue(null)
+
+    await request('?redirect=%2Fconvention-a')
+
+    expect(sendPasswordLink).toHaveBeenCalledWith('ada@example.test', '/convention-a')
+    expect(screen.getByRole('link', { name: 'Back to sign-in' }).getAttribute('href')).toBe(
+      '/login?redirect=%2Fconvention-a',
+    )
+  })
+
+  it('never returns to an address on another origin', async () => {
+    vi.mocked(sendPasswordLink).mockResolvedValue(null)
+
+    await request('?redirect=https%3A%2F%2Fevil.test')
+
+    expect(sendPasswordLink).toHaveBeenCalledWith('ada@example.test', '/account')
   })
 
   it('shows a refusal by its code and sends nothing more', async () => {

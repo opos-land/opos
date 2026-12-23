@@ -68,13 +68,24 @@ describe('LandingPage', () => {
     ).toBeDefined()
     expect(
       within(hero()).getByRole('link', { name: 'Create an account' }).getAttribute('href'),
-    ).toBe('/register')
+    ).toBe('/register?redirect=%2F')
     expect(within(hero()).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
-      '/login',
+      '/login?redirect=%2F',
     )
     expect(
       within(hero()).getByText(/^See what is coming, find a convention near you/),
     ).toBeDefined()
+  })
+
+  it('leads sign-in and registration back to the part of the list shown', () => {
+    view('/?editions=past')
+
+    expect(within(hero()).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
+      '/login?redirect=%2F%3Feditions%3Dpast',
+    )
+    expect(
+      within(hero()).getByRole('link', { name: 'Create an account' }).getAttribute('href'),
+    ).toBe('/register?redirect=%2F%3Feditions%3Dpast')
   })
 
   it('stands its hero on the plain paper, with no picture and no credit of one', () => {

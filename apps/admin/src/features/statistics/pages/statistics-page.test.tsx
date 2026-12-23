@@ -13,6 +13,9 @@ vi.mock('../api/statistics', () => ({
   statisticsOptions: () => ({ queryKey: ['admin', 'statistics'], queryFn: readStatistics }),
 }))
 
+// The oldest report is told in the time zone of the browser: the tests set one of their own.
+vi.mock('../../../shared/lib/time-zone', () => ({ browserTimeZone: () => 'UTC' }))
+
 const row = (override: Partial<TenantStatistics> = {}): TenantStatistics => ({
   id: '00000000-0000-4000-8000-00000000000a',
   name: 'Convention A',

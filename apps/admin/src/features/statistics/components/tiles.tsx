@@ -39,14 +39,15 @@ export function Tile({
   )
 }
 
-/** A group of `count` numbers while they are asked for. */
-export function TilesSkeleton({ count }: { count: number }) {
+/** A group while its numbers are asked for: a tile for each of `notes`, which says if one is under it. */
+export function TilesSkeleton({ notes }: { notes: readonly boolean[] }) {
   return (
     <Blocks className={TILES_CLASSES}>
-      {Array.from({ length: count }, (_, tile) => (
+      {notes.map((note, tile) => (
         <div key={tile} className="flex flex-col gap-1">
           <Skeleton className="h-5 w-24" />
           <Skeleton className="h-9 w-16" />
+          {note && <Skeleton className="h-4 w-28" />}
         </div>
       ))}
     </Blocks>

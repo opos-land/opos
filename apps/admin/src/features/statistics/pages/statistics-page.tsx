@@ -45,6 +45,17 @@ const days = (edition: { startsAt: string; endsAt: string }, timeZone: string) =
   )
 
 /**
+ * The tiles of each group in their order, and which of them have a note under the number, so that
+ * the wait is as high as the answer. Most days no report waits, and its tile has none.
+ */
+const NOTES = {
+  waiting: [false, false],
+  conventions: [false, false, false, true, true, true],
+  editions: [false, false, false, false],
+  accounts: [false, false, true, true, true],
+}
+
+/**
  * `/statistics`: how the platform grows, how far each convention has come and what waits for an
  * admin (docs/specs/0035-platform-statistics.md). Read only.
  */
@@ -75,16 +86,20 @@ export function StatisticsPage() {
       <Loading active={isPending}>
         {error && <ErrorMessage error={error} />}
         <Section title={<Trans>Waiting for an administrator</Trans>}>
-          {data ? <Waiting waiting={data.waiting} /> : <TilesSkeleton count={2} />}
+          {data ? <Waiting waiting={data.waiting} /> : <TilesSkeleton notes={NOTES.waiting} />}
         </Section>
         <Section title={<Trans>Conventions</Trans>}>
-          {data ? <Conventions tenants={data.tenants} /> : <TilesSkeleton count={6} />}
+          {data ? (
+            <Conventions tenants={data.tenants} />
+          ) : (
+            <TilesSkeleton notes={NOTES.conventions} />
+          )}
         </Section>
         <Section title={<Trans>Editions</Trans>}>
-          {data ? <Editions editions={data.editions} /> : <TilesSkeleton count={4} />}
+          {data ? <Editions editions={data.editions} /> : <TilesSkeleton notes={NOTES.editions} />}
         </Section>
         <Section title={<Trans>Accounts</Trans>}>
-          {data ? <Accounts accounts={data.accounts} /> : <TilesSkeleton count={5} />}
+          {data ? <Accounts accounts={data.accounts} /> : <TilesSkeleton notes={NOTES.accounts} />}
         </Section>
         <Section title={<Trans>New accounts by month</Trans>}>
           {data ? <NewAccountsChart months={data.months} /> : <NewAccountsChartSkeleton />}

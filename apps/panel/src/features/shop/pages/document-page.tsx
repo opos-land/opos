@@ -1,11 +1,13 @@
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { DOCUMENT_TYPES, type EditionDocument } from '@opos/contract'
+import { formatFileSize } from '@opos/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { env } from '../../../shared/config/env'
 import { toUpload } from '../../../shared/lib/file-upload'
+import { activeLocale } from '../../../shared/lib/i18n'
 import { notifyFailure } from '../../../shared/lib/notify'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
@@ -37,7 +39,7 @@ import {
   shopKey,
   updateDocumentOptions,
 } from '../api/shop'
-import { documentProblem, fileSize, KIND_LABELS, versionUrl } from '../model/documents'
+import { documentProblem, KIND_LABELS, versionUrl } from '../model/documents'
 
 /**
  * One legal document of an edition (`/editions/:editionSlug/documents/:documentId`): its versions
@@ -151,7 +153,7 @@ function Versions({ document }: { document: EditionDocument }) {
                     </TableCell>
                     <TableCell>{time.format(version.publishedAt)}</TableCell>
                     <TableCell>
-                      {version.file.name} ({fileSize(version.file.size, i18n.locale)})
+                      {version.file.name} ({formatFileSize(version.file.size, activeLocale())})
                     </TableCell>
                   </TableRow>
                 )

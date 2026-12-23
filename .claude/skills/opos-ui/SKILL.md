@@ -46,8 +46,9 @@ account screens (`two-factor-card`, `reauthenticate-form`, `email-only-form`, `s
 `language-switcher`, `account-locale`, `account-theme`), the session code of `src/shared/lib`
 (`session`, `session-store`, `api-fetch`, `errors`, `notify`, `theme`, `i18n`) and its
 `error-tracking`, the root route's `route-error` and the build's `source-maps.test` of `src/app`,
-and the compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row`, and the
-`logo` of the panel and the portal with its drawings, `logo.svg` and `logo-white.svg`.
+and the compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row`, the
+`chart` of the panel and the admin application, and the `logo` of the panel and the portal with its
+drawings, `logo.svg` and `logo-white.svg`.
 
 - Before changing one of them, find its copies:
   `ls apps/*/src/features/*/components/<name>.tsx apps/*/src/features/*/pages/<name>.tsx apps/*/src/shared/*/<name>.ts* apps/*/src/app/<name>.ts*`

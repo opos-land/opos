@@ -211,6 +211,80 @@ export const closedProfileReportSchema = z.object({
   emailSent: z.boolean().nullable(),
 })
 
+// The statistics of the platform (docs/specs/0035-platform-statistics.md): numbers, and a row a
+// tenant. No name of an edition, no person, and nothing of what a tenant sells: a field about
+// orders, prices or payments is a decision of its own
+// (docs/adr/0204-let-the-admin-count-editions-shops-and-files-across-tenants-and-never-orders.md).
+
+const tally = z.number().int().nonnegative()
+
+/**
+ * How far a tenant has come: the furthest stage any of its editions stands at now. An open shop
+ * counts of a published edition alone, for buyers reach no other.
+ */
+export const TENANT_STAGES = ['no-edition', 'edition', 'published', 'open-shop'] as const
+
+export type TenantStage = (typeof TENANT_STAGES)[number]
+
+export const tenantStatisticsSchema = z.object({
+  id: uuid(),
+  name: z.string(),
+  timezone: z.string(),
+  suspended: z.boolean(),
+  stage: z.enum(TENANT_STAGES),
+  /**
+   * The edition under way or coming that starts first, published or not; without one, the last
+   * that ended. Null for a tenant with no edition.
+   */
+  nearestEdition: z
+    .object({ startsAt: timestamp, endsAt: timestamp, isPublished: z.boolean() })
+    .nullable(),
+  /** The size of the files the tenant keeps, in bytes. */
+  fileBytes: tally,
+})
+
+export type TenantStatistics = z.infer<typeof tenantStatisticsSchema>
+
+export const adminStatisticsSchema = z.object({
+  /** What waits for an admin. */
+  waiting: z.object({
+    openReports: tally,
+    oldestOpenReportAt: timestamp.nullable(),
+    /** The profiles taken down whose account asked for a review. */
+    reviewRequests: tally,
+  }),
+  tenants: z.object({
+    active: tally,
+    suspended: tally,
+    /** Created in the last 30 days, suspended or not. */
+    recent: tally,
+    // Of the active ones, those that reached each stage, one further on counted in it too.
+    withEdition: tally,
+    withPublishedEdition: tally,
+    withOpenShop: tally,
+  }),
+  /** The editions of the active tenants: the published ones by when they take place. */
+  editions: z.object({ coming: tally, underWay: tally, past: tally, unpublished: tally }),
+  /** Everything but `unconfirmed` counts the accounts with a confirmed email address alone. */
+  accounts: z.object({
+    confirmed: tally,
+    unconfirmed: tally,
+    twoFactor: tally,
+    publishedProfiles: tally,
+    /** Created in the last 30 days, and in the 30 before them. */
+    recent: tally,
+    recentBefore: tally,
+  }),
+  /** The confirmed accounts created in each of the last 12 months of Polish time, oldest first. */
+  months: z
+    .array(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/), accounts: tally }))
+    .length(12),
+  /** Every tenant: those with an edition under way or coming by its start, the others by name. */
+  tenantRows: z.array(tenantStatisticsSchema),
+})
+
+export type AdminStatistics = z.infer<typeof adminStatisticsSchema>
+
 const reportParams = z.object({ params: z.object({ reportId: uuid() }) })
 const accountParams = z.object({ params: z.object({ accountId: uuid() }) })
 
@@ -295,6 +369,13 @@ export const adminContract = {
       }),
     )
     .output(z.array(adminActionSchema)),
+  statistics: adminRoute
+    .route({
+      method: 'GET',
+      path: '/admin/statistics',
+      summary: 'The numbers of the platform as they are now, and how far each tenant has come',
+    })
+    .output(adminStatisticsSchema),
   profileReports: adminRoute
     .route({
       method: 'GET',

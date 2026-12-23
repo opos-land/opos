@@ -6,7 +6,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { signOut } from '../../auth'
-import { FRAME_CLASSES, FRAME_HEADER_CLASSES, FRAME_TABS_CLASSES } from '../../../shared/ui'
+import {
+  FRAME_CLASSES,
+  FRAME_HEADER_CLASSES,
+  FRAME_TABS_CLASSES,
+  NavigationSkeleton,
+} from '../../../shared/ui'
 import { AdminFrame, AdminNavigation } from './admin-frame'
 
 // The theme toggle and the language switcher have tests of their own.
@@ -96,13 +101,14 @@ describe('AdminNavigation', () => {
       .filter((link) => link.getAttribute('aria-current') === 'page')
       .map((link) => link.textContent)
 
-  it('leads to the conventions, the two-factor reset, the profile reports, the profiles and the log', () => {
+  it('leads to the conventions, the statistics, the two-factor reset, the profile reports, the profiles and the log', () => {
     renderFrame('/')
 
     expect(
       screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
       ['Conventions', '/'],
+      ['Statistics', '/statistics'],
       ['Two-factor reset', '/two-factor-reset'],
       ['Profile reports', '/profile-reports'],
       ['Profiles', '/profiles'],
@@ -114,6 +120,7 @@ describe('AdminNavigation', () => {
     ['/', 'Conventions'],
     ['/conventions/new', 'Conventions'],
     ['/conventions/00000000-0000-4000-8000-00000000000a', 'Conventions'],
+    ['/statistics', 'Statistics'],
     ['/two-factor-reset', 'Two-factor reset'],
     ['/profile-reports', 'Profile reports'],
     ['/profile-reports/00000000-0000-4000-8000-00000000000a', 'Profile reports'],
@@ -124,6 +131,17 @@ describe('AdminNavigation', () => {
     renderFrame(path)
 
     expect(current()).toEqual([label])
+  })
+
+  it('has as many tabs as the wait before it draws', () => {
+    renderFrame('/')
+    const tabs = screen.getAllByRole('link').length
+    cleanup()
+
+    const { container } = renderWithProviders(<NavigationSkeleton />)
+    expect(
+      container.querySelectorAll('[data-slot=skeleton-navigation] > [data-slot=skeleton]'),
+    ).toHaveLength(tabs)
   })
 
   it('marks nothing on a page that is not found', () => {

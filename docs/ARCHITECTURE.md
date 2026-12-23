@@ -27,7 +27,7 @@ graph LR
 | `apps/api`          | NestJS, Drizzle ([0005](adr/0005-build-the-api-with-nestjs-and-drizzle.md)), oRPC ([0006](adr/0006-define-the-api-in-an-orpc-contract.md)): the only backend, and the only holder of a Supabase URL or key                                                                                                                                                           |
 | `apps/panel`        | the organizers' SPA, desktop-first; later also the scanner under `/scanner`                                                                                                                                                                                                                                                                                          |
 | `apps/portal`       | the attendees' SPA, mobile-first: home page with the list of editions, account, convention and edition pages; a server beside it answers the document of each page with that page's head ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md))                                                                                              |
-| `apps/admin`        | the admins' SPA: the conventions with their suspension and deletion, the reset of an account's two-factor authentication, the log ([0029](adr/0029-ship-four-web-applications.md))                                                                                                                                                                                   |
+| `apps/admin`        | the admins' SPA: the conventions with their suspension and deletion, the statistics of the platform, the reset of an account's two-factor authentication, the reports of profiles and their takedown, the log ([0029](adr/0029-ship-four-web-applications.md))                                                                                                       |
 | `packages/contract` | the oRPC contract with zod schemas, the single source of the API's shape                                                                                                                                                                                                                                                                                             |
 | `packages/db`       | schema, migrations, database roles, seed, verification, the scripts that grant the admin role and take it away                                                                                                                                                                                                                                                       |
 | `packages/i18n`     | locales, detection, formatters and the shared catalog                                                                                                                                                                                                                                                                                                                |
@@ -83,13 +83,13 @@ Row-level multitenancy under RLS, not only a `where` in code
 `tenant_id` (never only an `edition_id`), a composite foreign key to its parent's `(id, tenant_id)`
 and an index starting with `tenant_id`.
 
-| Role                                    | May                                                                                                                               | Used by                                                                                                                               |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `postgres`                              | owns the OPOS tables; `BYPASSRLS`, not a superuser                                                                                | migrations, `db:*` scripts, the seed, the backup; never the running API                                                               |
-| `opos_app`                              | `select`; `insert`, `delete` and per-column `update` only where the API writes; bypasses nothing, owns nothing, member of no role | the API                                                                                                                               |
-| `opos_app_global`                       | `BYPASSRLS`; `select` on the columns the cross-tenant queries read, nothing else                                                  | `GlobalDbService` alone                                                                                                               |
-| `opos_admin`                            | `BYPASSRLS`; only what the admin routes read and write, its reads by column                                                       | `AdminDbService` and `AdminProfilesDb` alone ([0030](adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md)) |
-| `anon`, `authenticated`, `service_role` | nothing in `public`                                                                                                               | nobody                                                                                                                                |
+| Role                                    | May                                                                                                                               | Used by                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `postgres`                              | owns the OPOS tables; `BYPASSRLS`, not a superuser                                                                                | migrations, `db:*` scripts, the seed, the backup; never the running API                                                                                    |
+| `opos_app`                              | `select`; `insert`, `delete` and per-column `update` only where the API writes; bypasses nothing, owns nothing, member of no role | the API                                                                                                                                                    |
+| `opos_app_global`                       | `BYPASSRLS`; `select` on the columns the cross-tenant queries read, nothing else                                                  | `GlobalDbService` alone                                                                                                                                    |
+| `opos_admin`                            | `BYPASSRLS`; only what the admin routes read and write, its reads by column                                                       | `AdminDbService`, `AdminProfilesDb` and `AdminStatisticsDb` alone ([0030](adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md)) |
+| `anon`, `authenticated`, `service_role` | nothing in `public`                                                                                                               | nobody                                                                                                                                                     |
 
 `pnpm db:roles` ([roles.ts](../packages/db/src/roles.ts)) sets the runtime roles up with their
 timeouts, strips Supabase's default grants and points PostgREST at an empty schema
@@ -121,8 +121,9 @@ every new database, after a change to it, in every release and after every resto
   its identifier or its email address
   ([0071](adr/0071-let-anyone-read-the-profile-an-account-published.md)); or behind
   `@RequireAdmin`, as a tenant's head, as an account an entry of the log names, as an account
-  whose profile was reported or taken down, or by its email address for a new tenant's first
-  head, for a reset of two-factor authentication and for its profile.
+  whose profile was reported or taken down, by its email address for a new tenant's first
+  head, for a reset of two-factor authentication and for its profile, or counted with every other
+  for the statistics of the platform, which answer numbers alone.
   `opos_app` never sets the identifier of a profile's page or what a takedown sets, and reads
   nothing a report says; an avatar is a row added and removed, never changed. A change of a
   profile, of its avatar or of its reports holds the profile's row first, as a takedown does, so
@@ -180,11 +181,16 @@ that supersedes 0112. A process runs four of these reads at once, two of one cli
 since one page may read many rows on the pool every tenant's public pages share.
 
 **The admin routes** read and write across tenants on `opos_admin`, only in
-[AdminDbService](../apps/api/src/modules/admin/admin-db.service.ts) and in
-[AdminProfilesDb](../apps/api/src/modules/admin/admin-profiles.db.ts), which takes its connection
-from it, and only behind `@RequireAdmin`: their bound is the admin role of the session's account.
-They never open a tenant transaction, read nothing of a tenant's team but its heads and nothing
-of its editions or programme, and write each change with its entry of the log in one transaction.
+[AdminDbService](../apps/api/src/modules/admin/admin-db.service.ts), and in
+[AdminProfilesDb](../apps/api/src/modules/admin/admin-profiles.db.ts) and
+[AdminStatisticsDb](../apps/api/src/modules/admin/admin-statistics.db.ts), which take their
+connection from it, and only behind `@RequireAdmin`: their bound is the admin role of the session's
+account. They never open a tenant transaction, read nothing of a tenant's team but its heads and
+nothing of its programme, and write each change with its entry of the log in one transaction. Of a
+tenant's editions they read when each takes place, whether it is published and whether its shop is
+open, and of its files the size, never a name of either; of its orders, prices and payments
+nothing, not even a total
+([0204](adr/0204-let-the-admin-count-editions-shops-and-files-across-tenants-and-never-orders.md)).
 Of a profile they read what it shows, its state and its reports, and write a takedown, a
 restoring, a closed report and a cleared name, never what a profile says
 ([0074](adr/0074-take-a-profile-down-with-a-reason-and-change-nothing-it-says.md)). What the role

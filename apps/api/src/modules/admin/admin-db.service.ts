@@ -75,8 +75,9 @@ function refusal(error: unknown): unknown {
 }
 
 /**
- * The only code on the opos_admin role, which bypasses RLS and may create, suspend and delete
- * tenants (docs/adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md).
+ * The conventions and the log on the opos_admin role, which bypasses RLS and may create, suspend
+ * and delete tenants, and the one connection of that role
+ * (docs/adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md).
  * It never opens a tenant transaction. Every method that changes anything writes its entry of
  * the log in the same transaction, so the entry commits with the action or not at all; a method
  * is called only behind @RequireAdmin, with the admin of the request.
@@ -97,8 +98,9 @@ export class AdminDbService implements OnApplicationShutdown {
   }
 
   /**
-   * The connection of opos_admin, for the other database service of this module alone
-   * (AdminProfilesDb): the module exports neither, so no other module reaches the role.
+   * The connection of opos_admin, for the other database services of this module alone
+   * (AdminProfilesDb, AdminStatisticsDb): the module exports none, so no other module reaches the
+   * role.
    */
   get connection(): Database {
     return this.db

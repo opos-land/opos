@@ -7,6 +7,20 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "{before} in the 30 days before"
+msgstr "{before} in the 30 days before"
+
+#. A share of the active conventions
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "{share} of the active ones"
+msgstr "{share} of the active ones"
+
+#. A share of the confirmed accounts
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "{share} of the confirmed ones"
+msgstr "{share} of the confirmed ones"
+
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "A convention starts with its first head organizer, who builds its team."
 msgstr "A convention starts with its first head organizer, who builds its team."
@@ -31,8 +45,17 @@ msgstr "A suspended convention is off for everyone but the administrators: its p
 msgid "Account"
 msgstr "Account"
 
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Accounts"
+msgstr "Accounts"
+
 #. The state of a convention that is not suspended
 #: src/features/conventions/pages/conventions-page.tsx
+msgid "Active"
+msgstr "Active"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgctxt "a count of conventions"
 msgid "Active"
 msgstr "Active"
 
@@ -147,6 +170,16 @@ msgstr "Closing"
 msgid "Code"
 msgstr "Code"
 
+#. Published editions that have not begun
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Coming"
+msgstr "Coming"
+
+#. Accounts with a confirmed email address
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Confirmed"
+msgstr "Confirmed"
+
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Continue"
 msgstr "Continue"
@@ -165,6 +198,7 @@ msgstr "Convention language"
 
 #: src/features/access/components/admin-frame.tsx
 #: src/features/conventions/pages/conventions-page.tsx
+#: src/features/statistics/pages/statistics-page.tsx
 msgid "Conventions"
 msgstr "Conventions"
 
@@ -203,6 +237,20 @@ msgstr "Deleted the convention"
 #: src/features/conventions/pages/convention-page.tsx
 msgid "Deletion"
 msgstr "Deletion"
+
+#. How far a convention has come
+#: src/features/statistics/model/stages.ts
+msgid "Edition not published"
+msgstr "Edition not published"
+
+#. How far a convention has come
+#: src/features/statistics/model/stages.ts
+msgid "Edition published"
+msgstr "Edition published"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Editions"
+msgstr "Editions"
 
 #: src/features/auth/components/sign-in-form.tsx
 msgid "Email"
@@ -255,6 +303,7 @@ msgid "Every action of an administrator, newest first. Nothing here can be chang
 msgstr "Every action of an administrator, newest first. Nothing here can be changed or removed."
 
 #: src/features/conventions/pages/conventions-page.tsx
+#: src/features/statistics/pages/statistics-page.tsx
 msgid "Every convention"
 msgstr "Every convention"
 
@@ -269,6 +318,11 @@ msgstr "Every entry"
 #: src/features/conventions/components/delete-convention.tsx
 msgid "Everything the convention owns goes with it: its team, editions, programme and likes. The accounts of its organizers and attendees stay. Its web address is never given to another convention."
 msgstr "Everything the convention owns goes with it: its team, editions, programme and likes. The accounts of its organizers and attendees stay. Its web address is never given to another convention."
+
+#. The size of the files a convention keeps
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Files"
+msgstr "Files"
 
 #: src/features/profiles/pages/taken-down-profiles-page.tsx
 msgid "Find an account"
@@ -316,23 +370,58 @@ msgstr "Loading…"
 msgid "Log"
 msgstr "Log"
 
+#: src/features/statistics/components/new-accounts-chart.tsx
+msgid "Month"
+msgstr "Month"
+
 #: src/features/conventions/pages/conventions-page.tsx
 #: src/features/conventions/pages/new-convention-page.tsx
+#: src/features/statistics/pages/statistics-page.tsx
 msgid "Name"
 msgstr "Name"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Nearest edition"
+msgstr "Nearest edition"
+
+#: src/features/statistics/components/new-accounts-chart.tsx
+msgid "New accounts"
+msgstr "New accounts"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "New accounts by month"
+msgstr "New accounts by month"
+
+#: src/features/statistics/components/new-accounts-chart.tsx
+msgid "New accounts of each month"
+msgstr "New accounts of each month"
+
+#: src/features/statistics/components/new-accounts-chart.tsx
+msgid "New accounts: {count}"
+msgstr "New accounts: {count}"
 
 #: src/features/conventions/pages/conventions-page.tsx
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "New convention"
 msgstr "New convention"
 
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "New in the last 30 days"
+msgstr "New in the last 30 days"
+
 #: src/features/access/components/admin-gate.tsx
 msgid "No access"
 msgstr "No access"
 
 #: src/features/conventions/pages/conventions-page.tsx
+#: src/features/statistics/pages/statistics-page.tsx
 msgid "No convention has been created yet."
 msgstr "No convention has been created yet."
+
+#. How far a convention has come
+#: src/features/statistics/model/stages.ts
+msgid "No edition"
+msgstr "No edition"
 
 #: src/features/conventions/pages/convention-page.tsx
 msgid "No email goes to them when the convention is suspended, restored or deleted: tell them yourself."
@@ -358,6 +447,21 @@ msgstr "No report is open."
 #: src/features/profiles/pages/profile-page.tsx
 msgid "Nobody reported this profile."
 msgstr "Nobody reported this profile."
+
+#. Accounts whose email address is not confirmed
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Not confirmed"
+msgstr "Not confirmed"
+
+#. Editions that are not published
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Not published"
+msgstr "Not published"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgctxt "an edition"
+msgid "Not published"
+msgstr "Not published"
 
 #: src/features/profiles/pages/profile-page.tsx
 #: src/features/profiles/pages/profile-reports-page.tsx
@@ -395,6 +499,10 @@ msgstr "Only OPOS administrators use this application. The role is granted on th
 msgid "Open"
 msgstr "Open"
 
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Open profile reports"
+msgstr "Open profile reports"
+
 #: src/features/profiles/pages/profile-reports-page.tsx
 msgid "Open reports"
 msgstr "Open reports"
@@ -420,6 +528,11 @@ msgstr "Page not found"
 #: src/features/auth/components/sign-in-form.tsx
 msgid "Password"
 msgstr "Password"
+
+#. Published editions that have ended
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Past"
+msgstr "Past"
 
 #. The state of a profile its account did not publish
 #: src/features/profiles/pages/profile-page.tsx
@@ -528,6 +641,11 @@ msgstr "Review"
 msgid "Review requested"
 msgstr "Review requested"
 
+#. Profiles taken down whose account asked for a review
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Reviews requested"
+msgstr "Reviews requested"
+
 #: src/features/profiles/pages/profile-page.tsx
 #: src/features/profiles/pages/profile-reports-page.tsx
 msgid "Sent"
@@ -537,6 +655,11 @@ msgstr "Sent"
 #: src/features/profiles/pages/profile-report-page.tsx
 msgid "Sent {0}"
 msgstr "Sent {0}"
+
+#. How far a convention has come
+#: src/features/statistics/model/stages.ts
+msgid "Shop open"
+msgstr "Shop open"
 
 #: src/features/profiles/pages/profile-reports-page.tsx
 msgid "Show"
@@ -568,6 +691,16 @@ msgstr "Sign out"
 msgid "Something went wrong"
 msgstr "Something went wrong"
 
+#. How far a convention has come
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Stage"
+msgstr "Stage"
+
+#: src/features/access/components/admin-frame.tsx
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Statistics"
+msgstr "Statistics"
+
 #: src/features/conventions/pages/conventions-page.tsx
 #: src/features/profiles/pages/profile-page.tsx
 msgid "Status"
@@ -579,8 +712,15 @@ msgstr "Suspend the convention"
 
 #. The state of a convention the admin suspended
 #. The state of a convention the admin suspended
+#. The state of a convention the admin suspended
 #: src/features/conventions/pages/convention-page.tsx
 #: src/features/conventions/pages/conventions-page.tsx
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Suspended"
+msgstr "Suspended"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgctxt "a count of conventions"
 msgid "Suspended"
 msgstr "Suspended"
 
@@ -678,6 +818,18 @@ msgstr "The interface language is saved."
 #: src/features/theme/components/theme-toggle.tsx
 msgid "The interface theme is saved."
 msgstr "The interface theme is saved."
+
+#: src/features/statistics/components/new-accounts-chart.tsx
+msgid "The months as a table"
+msgstr "The months as a table"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "The oldest is from {oldest}"
+msgstr "The oldest is from {oldest}"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "The platform as it is now. A deleted account or convention is in no number, those of past months included. What the conventions sell is not counted."
+msgstr "The platform as it is now. A deleted account or convention is in no number, those of past months included. What the conventions sell is not counted."
 
 #: src/features/profiles/pages/profile-page.tsx
 msgid "The profile holds nothing."
@@ -826,10 +978,19 @@ msgstr "Two-factor reset"
 msgid "Type the web address of the convention to confirm: {address}"
 msgstr "Type the web address of the convention to confirm: {address}"
 
+#. Published editions taking place now
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Under way"
+msgstr "Under way"
+
 #: src/features/conventions/components/convention-address.tsx
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "Use 3 to 40 lowercase letters, digits and hyphens."
 msgstr "Use 3 to 40 lowercase letters, digits and hyphens."
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Waiting for an administrator"
+msgstr "Waiting for an administrator"
 
 #: src/shared/ui/messages.tsx
 msgid "We could not find what you are looking for."
@@ -874,6 +1035,27 @@ msgstr "Who sent it gave an email address and is told what comes of the report: 
 #: src/features/profiles/pages/profile-report-page.tsx
 msgid "Who sent it gave no email address, so nobody is told what came of it."
 msgstr "Who sent it gave no email address, so nobody is told what came of it."
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "With a published edition"
+msgstr "With a published edition"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "With a published profile"
+msgstr "With a published profile"
+
+#. Conventions that have an edition
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "With an edition"
+msgstr "With an edition"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "With an open shop"
+msgstr "With an open shop"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "With two-factor authentication"
+msgstr "With two-factor authentication"
 
 #: src/shared/lib/notify.ts
 msgid "Your sign-in is too old for this action. Sign in again with your password and the code, then repeat it."

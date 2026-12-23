@@ -23,23 +23,6 @@ export function documentProblem(file: File): 'type' | 'size' | null {
 export const versionUrl = (apiUrl: string, tenantSlug: string, versionId: string) =>
   `${apiUrl.replace(/\/+$/, '')}/public/tenants/${tenantSlug}/document-versions/${versionId}`
 
-/** The size of a file as the interface language writes it, in the unit that keeps it short. */
-export function fileSize(bytes: number, locale: string) {
-  const [value, unit] =
-    bytes >= 1024 * 1024
-      ? [bytes / (1024 * 1024), 'megabyte']
-      : bytes >= 1024
-        ? [bytes / 1024, 'kilobyte']
-        : [bytes, 'byte']
-  return new Intl.NumberFormat(locale, {
-    style: 'unit',
-    unit,
-    // A count of bytes is a word, which the language declines; the larger units are symbols.
-    unitDisplay: unit === 'byte' ? 'long' : 'short',
-    maximumFractionDigits: 1,
-  }).format(value)
-}
-
 export const KIND_LABELS: Record<DocumentKind, MessageDescriptor> = {
   'shop-terms': msg`Shop terms`,
   'privacy-policy': msg`Privacy policy`,

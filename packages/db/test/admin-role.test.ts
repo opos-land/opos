@@ -65,6 +65,28 @@ describe('opos_admin', () => {
     },
   )
 
+  // The statistics count what a tenant has, never what it sells
+  // (docs/adr/0204-let-the-admin-count-editions-shops-and-files-across-tenants-and-never-orders.md).
+  it('reads the dates and states of editions, and nothing of what a tenant sells', () => {
+    const readOf = (table: string) =>
+      adminReads
+        .filter((entry) => entry.startsWith(`${table}.`))
+        .map((entry) => entry.slice(table.length + 1))
+        .sort()
+
+    expect(readOf('editions')).toEqual(['ends_at', 'id', 'is_published', 'starts_at', 'tenant_id'])
+    expect(readOf('edition_shops')).toEqual(['edition_id', 'opened_at', 'tenant_id'])
+    expect(readOf('uploaded_files')).toEqual(['size', 'tenant_id'])
+    const sales = tables
+      .map((table) => table.name)
+      .filter((name) =>
+        /^(order|ticket_|add_on|merchandise|discount_|payment_|shop_|fake_provider)/.test(name),
+      )
+    expect(sales).toContain('orders')
+    expect(sales).toContain('payment_provider_accounts')
+    for (const table of sales) expect(readOf(table), table).toEqual([])
+  })
+
   it('suspends and restores a tenant, which opos_app and opos_app_global cannot', async () => {
     for (const sql of [app, global]) {
       await expect(

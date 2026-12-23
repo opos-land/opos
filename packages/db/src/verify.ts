@@ -171,6 +171,7 @@ export const adminReads = [
   'accounts.email_confirmed_at',
   'accounts.locale',
   'accounts.mfa_enabled_at',
+  'accounts.created_at',
   'account_recovery_codes.account_id',
   'account_recovery_codes.used_at',
   'admins.account_id',
@@ -209,6 +210,19 @@ export const adminReads = [
   'profile_reports.locale',
   'profile_reports.created_at',
   'profile_reports.closed_at',
+  // The statistics of the platform count these: no name of an edition, nothing a shop is set up
+  // with, and nothing a tenant sells
+  // (docs/adr/0204-let-the-admin-count-editions-shops-and-files-across-tenants-and-never-orders.md).
+  'editions.id',
+  'editions.tenant_id',
+  'editions.starts_at',
+  'editions.ends_at',
+  'editions.is_published',
+  'edition_shops.tenant_id',
+  'edition_shops.edition_id',
+  'edition_shops.opened_at',
+  'uploaded_files.tenant_id',
+  'uploaded_files.size',
 ]
 export const adminWrites = [
   'tenants INSERT',

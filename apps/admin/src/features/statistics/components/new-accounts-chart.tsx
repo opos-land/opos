@@ -63,6 +63,7 @@ export function NewAccountsChart({ months }: { months: Month[] }) {
             tickFormatter={number}
           />
           <ChartTooltip
+            cursor={{ stroke: 'none' }}
             content={
               <ChartTooltipContent
                 labelFormatter={(month) => typeof month === 'string' && inFull(month)}

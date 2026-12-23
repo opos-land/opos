@@ -9,9 +9,10 @@ afterEach(() => {
 })
 
 describe('ChartContainer', () => {
-  // Recharts names the parts of an axis itself: a selector that misses them leaves the labels in
-  // its own grey, which the dark theme all but hides.
-  it('colours the labels of an axis by a selector that finds them', () => {
+  // Recharts writes its own grey into the style of a label, which the dark theme all but hides, and
+  // names the parts of an axis itself. jsdom has no Tailwind, so the rule the class stands for is
+  // written out from the class and the colour read back from the label.
+  it('gives the labels of an axis the colour of the theme over the one recharts writes', () => {
     // jsdom lays nothing out, and a chart whose box has no size draws nothing.
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320)
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200)
@@ -24,11 +25,14 @@ describe('ChartContainer', () => {
       </ChartContainer>,
     )
     const chart = container.querySelector('[data-slot=chart]')!
-    const selector = /\[&_([^\]]*axis-tick[^\]]*)\]:fill-muted-foreground/.exec(
+    const [, selector, important] = /\[&_([^\]]*axis-tick[^\]]*)\]:fill-muted-foreground(!?)/.exec(
       chart.className,
-    )![1]!
+    )!
+    const rule = document.createElement('style')
+    rule.textContent = `${selector!.replaceAll('_', ' ')} { fill: rgb(1, 2, 3)${important ? ' !important' : ''} }`
+    container.append(rule)
 
-    const labels = [...chart.querySelectorAll(selector.replaceAll('_', ' '))]
-    expect(labels.map((label) => label.textContent)).toEqual(['a'])
+    const label = [...chart.querySelectorAll('text')].find((text) => text.textContent === 'a')!
+    expect(getComputedStyle(label).getPropertyValue('fill')).toBe('rgb(1, 2, 3)')
   })
 })

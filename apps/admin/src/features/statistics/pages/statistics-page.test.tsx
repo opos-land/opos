@@ -223,6 +223,8 @@ describe('StatisticsPage', () => {
       return shown
     })
     expect(tooltip?.textContent).toBe('March 2027New accounts: 7')
+    // The band behind the bar has no outline: recharts' own is white on the dark card.
+    expect(container.querySelector('.recharts-tooltip-cursor')?.getAttribute('stroke')).toBe('none')
   })
 
   it('leaves nothing in the hidden chart for the keyboard to stop at', async () => {

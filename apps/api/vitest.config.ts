@@ -15,7 +15,11 @@ const SANDBOX_TESTS = 'test/sandbox/**'
  * The test files that write the admin log and count its entries. The log is one for every tenant,
  * so two of them at once would count each other's.
  */
-const ADMIN_LOG_TESTS = ['test/admin.test.ts', 'test/admin-profiles.test.ts']
+const ADMIN_LOG_TESTS = [
+  'test/admin.test.ts',
+  'test/admin-profiles.test.ts',
+  'test/admin-statistics.test.ts',
+]
 
 /**
  * Every worker runs a whole API with connection pools of its own, and the local database serves

@@ -8,7 +8,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type AdminDbService } from '../src/modules/admin/admin-db.service'
 import { AdminStatisticsDb } from '../src/modules/admin/admin-statistics.db'
 import { createApp } from './app'
-import { adminAccount, adminHeaders, closeAdminDb, sessionToken } from './admins'
+import {
+  adminAccount,
+  adminHeaders,
+  closeAdminDb,
+  countLoggedActions,
+  sessionToken,
+} from './admins'
 import { deleteCreatedAccounts } from './auth'
 import {
   addEdition,
@@ -51,9 +57,10 @@ const read = async () => {
 /**
  * The statistics before and after a change made in a transaction that is then rolled back. The
  * numbers are those of the whole platform and the other tests write beside this one: the
- * transaction reads one snapshot, so nothing but its own change tells the two apart.
+ * transaction reads one snapshot and both count at the same moment, so nothing but its own change
+ * tells the two apart.
  */
-async function around(change: (tx: Transaction) => Promise<unknown>, now?: Date) {
+async function around(change: (tx: Transaction) => Promise<unknown>, now = new Date()) {
   let read: { before: AdminStatistics; after: AdminStatistics } | undefined
   await db
     .transaction(
@@ -97,8 +104,16 @@ async function addAccount(
   return id
 }
 
-const daysAgo = (days: number, seconds = 0) =>
-  new Date(Date.now() - days * 86_400_000 - seconds * 1000).toISOString()
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+
+/** A second factor as the enrolment leaves it once its first code was right. */
+const addFactor = (tx: Transaction, accountId: string) =>
+  tx.execute(sql`
+    insert into auth.mfa_factors
+      (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+    values (${randomUUID()}, ${accountId}, 'Authenticator', 'totp', 'verified', now(), now(),
+      'JBSWY3DPEHPK3PXP')
+  `)
 
 describe('GET /admin/statistics', () => {
   it('answers the numbers and the tenants, and nothing of what they sell', async () => {
@@ -106,13 +121,43 @@ describe('GET /admin/statistics', () => {
     const editionId = await addEdition(tenant.id, { isPublished: true, name: 'A telling name' })
     await openShop(tenant.id, editionId)
     await addLogo(tenant.id)
-    await addOrder(tenant.id, editionId)
+    await addOrder(tenant.id, editionId, {
+      email: 'a-telling-buyer@example.test',
+      holderName: 'A telling holder',
+      totalMinor: 987_654_321,
+    })
+    const logged = await countLoggedActions()
 
     const answer = await read()
 
-    expect(Object.keys(answer).sort()).toEqual(
-      ['accounts', 'editions', 'months', 'tenantRows', 'tenants', 'waiting'].sort(),
-    )
+    // Each number the statistics hold, so that a new one is a decision of its own.
+    const keys = (group: object) => Object.keys(group).sort()
+    expect(keys(answer)).toEqual([
+      'accounts',
+      'editions',
+      'months',
+      'tenantRows',
+      'tenants',
+      'waiting',
+    ])
+    expect(keys(answer.waiting)).toEqual(['oldestOpenReportAt', 'openReports', 'reviewRequests'])
+    expect(keys(answer.tenants)).toEqual([
+      'active',
+      'recent',
+      'suspended',
+      'withEdition',
+      'withOpenShop',
+      'withPublishedEdition',
+    ])
+    expect(keys(answer.editions)).toEqual(['coming', 'past', 'underWay', 'unpublished'])
+    expect(keys(answer.accounts)).toEqual([
+      'confirmed',
+      'publishedProfiles',
+      'recent',
+      'recentBefore',
+      'twoFactor',
+      'unconfirmed',
+    ])
     expect(answer.tenantRows.find((row) => row.id === tenant.id)).toEqual({
       id: tenant.id,
       name: `Tenant ${tenant.slug}`,
@@ -126,8 +171,12 @@ describe('GET /admin/statistics', () => {
       },
       fileBytes: 10,
     })
-    expect(JSON.stringify(answer)).not.toContain('A telling name')
-    expect(JSON.stringify(answer)).not.toContain(tenant.head.email)
+    const text = JSON.stringify(answer)
+    for (const kept of ['A telling name', tenant.head.email, 'a-telling-buyer', '987654321'])
+      expect(text).not.toContain(kept)
+    expect(text).not.toContain('A telling holder')
+    // Reading changes nothing, so the log has no entry of it.
+    expect(await countLoggedActions()).toBe(logged)
   })
 
   it('shows a tenant with no edition and a suspended one', async () => {
@@ -143,6 +192,46 @@ describe('GET /admin/statistics', () => {
       fileBytes: 0,
     })
     expect(tenantRows.find((row) => row.id === off.id)).toMatchObject({ suspended: true })
+  })
+})
+
+describe('the rows of tenants', () => {
+  it('begin with the one whose edition is coming, and go on by name', async () => {
+    const created = [await tenantWithHead(), await tenantWithHead(), await tenantWithHead()]
+    const [second, first, ahead] = created.map(({ id }) => id)
+
+    const { after } = await around(async (tx) => {
+      // The names run against the order the tenants were created in.
+      await tx.execute(sql`update tenants set name = 'Statistics B' where id = ${second}`)
+      await tx.execute(sql`update tenants set name = 'Statistics A' where id = ${first}`)
+      await tx.execute(sql`update tenants set name = 'Statistics C' where id = ${ahead}`)
+      await tx.execute(sql`
+        insert into editions (tenant_id, slug, name, starts_at, ends_at)
+        values (${ahead}, '2099', '2099', '2099-06-01', '2099-06-03')
+      `)
+    })
+
+    const ids = created.map(({ id }) => id)
+    expect(after.tenantRows.map((row) => row.id).filter((id) => ids.includes(id))).toEqual([
+      ahead,
+      first,
+      second,
+    ])
+  })
+
+  it('add up the size of every file a tenant keeps', async () => {
+    const tenant = await tenantWithHead()
+    await addLogo(tenant.id)
+
+    const { after } = await around((tx) =>
+      tx.execute(sql`
+        insert into uploaded_files (tenant_id, kind, content_type, size, sha256, name, width, height)
+        values (${tenant.id}, 'convention-logo', 'image/png', 7, repeat('d', 64), 'next.png', 400,
+          200)
+      `),
+    )
+
+    expect(after.tenantRows.find((row) => row.id === tenant.id)?.fileBytes).toBe(17)
   })
 })
 
@@ -181,6 +270,33 @@ describe('the numbers of tenants and editions', () => {
     })
     expect(changed(selling.before.editions, selling.after.editions)).toEqual({ coming: 1 })
 
+    // A shop in test mode has its row and sells nothing.
+    const testing = await around(async (tx) => {
+      await insert(tx, true)
+      await tx.execute(sql`
+        insert into edition_shops (tenant_id, edition_id, testing_since)
+        select tenant_id, id, now() from editions where tenant_id = ${tenant.id}
+      `)
+    })
+    expect(changed(testing.before.tenants, testing.after.tenants)).toEqual({
+      withEdition: 1,
+      withPublishedEdition: 1,
+    })
+
+    // An open shop counts for its own edition alone, here one nobody sees.
+    const beside = await around(async (tx) => {
+      await insert(tx, false)
+      await open(tx)
+      await tx.execute(sql`
+        insert into editions (tenant_id, slug, name, starts_at, ends_at, is_published)
+        values (${tenant.id}, '2098', '2098', '2098-06-01', '2098-06-03', true)
+      `)
+    })
+    expect(changed(beside.before.tenants, beside.after.tenants)).toEqual({
+      withEdition: 1,
+      withPublishedEdition: 1,
+    })
+
     const off = await around(async (tx) => {
       await insert(tx, true)
       await tx.execute(sql`update tenants set suspended_at = now() where id = ${tenant.id}`)
@@ -192,9 +308,16 @@ describe('the numbers of tenants and editions', () => {
 
 describe('the numbers of accounts', () => {
   it('count the unconfirmed ones apart, and nothing else of them', async () => {
-    const { before, after } = await around((tx) => addAccount(tx, { confirmed: false }))
+    const { before, after } = await around(async (tx) => {
+      const id = await addAccount(tx, { confirmed: false })
+      await addFactor(tx, id)
+      await tx.execute(
+        sql`insert into account_profiles (account_id, published_at) values (${id}, now())`,
+      )
+      await addAccount(tx, { confirmed: false, createdAt: daysAgo(45) })
+    })
 
-    expect(changed(before.accounts, after.accounts)).toEqual({ unconfirmed: 1 })
+    expect(changed(before.accounts, after.accounts)).toEqual({ unconfirmed: 2 })
     expect(after.months).toEqual(before.months)
   })
 
@@ -220,12 +343,7 @@ describe('the numbers of accounts', () => {
         await addAccount(tx),
         await addAccount(tx),
       ]
-      await tx.execute(sql`
-        insert into auth.mfa_factors
-          (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
-        values (${randomUUID()}, ${secured}, 'Authenticator', 'totp', 'verified', now(), now(),
-          'JBSWY3DPEHPK3PXP')
-      `)
+      await addFactor(tx, secured)
       await tx.execute(sql`
         insert into account_profiles (account_id, published_at)
         values (${shown}, now()), (${hidden}, null)

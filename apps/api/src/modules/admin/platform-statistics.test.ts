@@ -151,19 +151,23 @@ describe('the nearest edition of a tenant', () => {
   const nearest = (...editions: CountedEdition[]) =>
     statistics([tenant('a')], editions).tenantRows[0]!.nearestEdition
 
+  // The editions are read in no order, so the one meant stands between the others.
   it('is the one under way or coming that starts first, published or not', () => {
-    expect(
-      nearest(
-        edition('a', { isPublished: true }),
-        edition('a', { ...past, isPublished: true }),
-        edition('a', {
-          startsAt: new Date('2027-05-01T08:00:00Z'),
-          endsAt: new Date('2027-05-02T18:00:00Z'),
-        }),
-      ),
-    ).toEqual({
+    const coming = edition('a', {
+      startsAt: new Date('2027-05-01T08:00:00Z'),
+      endsAt: new Date('2027-05-02T18:00:00Z'),
+    })
+    const later = edition('a', { isPublished: true })
+    const ended = edition('a', { ...past, isPublished: true })
+
+    expect(nearest(later, coming, ended)).toEqual({
       startsAt: '2027-05-01T08:00:00.000Z',
       endsAt: '2027-05-02T18:00:00.000Z',
+      isPublished: false,
+    })
+    expect(nearest(coming, edition('a', underWay), ended)).toEqual({
+      startsAt: underWay.startsAt.toISOString(),
+      endsAt: underWay.endsAt.toISOString(),
       isPublished: false,
     })
   })
@@ -176,6 +180,10 @@ describe('the nearest edition of a tenant', () => {
           endsAt: new Date('2025-06-03T18:00:00Z'),
         }),
         edition('a', { ...past, isPublished: true }),
+        edition('a', {
+          startsAt: new Date('2024-06-01T08:00:00Z'),
+          endsAt: new Date('2024-06-03T18:00:00Z'),
+        }),
       ),
     ).toEqual({
       startsAt: '2026-06-01T08:00:00.000Z',

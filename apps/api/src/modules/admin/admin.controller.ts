@@ -103,15 +103,15 @@ export class AdminController {
     return implement(contract.admin.actions).handler(({ input }) => this.admin.actions(input.query))
   }
 
-  // The admin's side of the public profile (docs/specs/0016-public-profile.md, T1-T14). Taking a
-  // profile down and restoring it reverse each other on the same screen, so neither asks for a
-  // fresh sign-in.
-
   @Implement(contract.admin.statistics)
   @RequireAdmin()
   statistics() {
     return implement(contract.admin.statistics).handler(() => this.platform.statistics())
   }
+
+  // The admin's side of the public profile (docs/specs/0016-public-profile.md, T1-T14). Taking a
+  // profile down and restoring it reverse each other on the same screen, so neither asks for a
+  // fresh sign-in.
 
   @Implement(contract.admin.profileReports)
   @RequireAdmin()

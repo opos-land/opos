@@ -121,8 +121,9 @@ every new database, after a change to it, in every release and after every resto
   its identifier or its email address
   ([0071](adr/0071-let-anyone-read-the-profile-an-account-published.md)); or behind
   `@RequireAdmin`, as a tenant's head, as an account an entry of the log names, as an account
-  whose profile was reported or taken down, or by its email address for a new tenant's first
-  head, for a reset of two-factor authentication and for its profile.
+  whose profile was reported or taken down, by its email address for a new tenant's first
+  head, for a reset of two-factor authentication and for its profile, or counted with every other
+  for the statistics of the platform, which answer numbers alone.
   `opos_app` never sets the identifier of a profile's page or what a takedown sets, and reads
   nothing a report says; an avatar is a row added and removed, never changed. A change of a
   profile, of its avatar or of its reports holds the profile's row first, as a takedown does, so

@@ -2,7 +2,15 @@ import { Trans } from '@lingui/react/macro'
 import { cn } from 'cn'
 import { Link, Outlet, useLocation } from 'react-router'
 import { AccountLocale } from '../features/account'
-import { MFA_PATH, MfaGate, mfaPath, mfaReturnFor } from '../features/auth'
+import {
+  loginPath,
+  MFA_PATH,
+  MfaGate,
+  mfaPath,
+  mfaReturnFor,
+  registerPath,
+  signInReturnFor,
+} from '../features/auth'
 import { ConsentBanner, ConsentSettingsLink } from '../features/consent'
 import { LanguageSwitcher } from '../features/language'
 import { useOrganizer } from '../features/preview'
@@ -93,11 +101,14 @@ export function Layout() {
               )
             ) : (
               <>
-                <Link to="/login" className={barLinkClass}>
+                <Link to={loginPath(signInReturnFor(location))} className={barLinkClass}>
                   <Trans>Sign in</Trans>
                 </Link>
                 {/* A phone's header has no room for it: there the home page's hero offers it. */}
-                <Link to="/register" className={cn(barActionClass, 'hidden lg:inline-flex')}>
+                <Link
+                  to={registerPath(signInReturnFor(location))}
+                  className={cn(barActionClass, 'hidden lg:inline-flex')}
+                >
                   <Trans>Create an account</Trans>
                 </Link>
               </>

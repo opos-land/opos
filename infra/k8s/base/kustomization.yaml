@@ -17,6 +17,15 @@ resources:
   - imgproxy.yaml
   - frontends.yaml
   - portal-head.yaml
+  - errors.yaml
+  - sourcemaps.yaml
   - security-headers.yaml
   - ingress.yaml
   - network-policies.yaml
+# The error tracker's setup, start and retention, which its pod mounts; a change rolls it out
+configMapGenerator:
+  - name: errors
+    files:
+      - errors/provision.py
+      - errors/start.sh
+      - errors/retention.sh

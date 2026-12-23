@@ -5,6 +5,7 @@ import { ProfilesModule } from '../profiles/profiles.module'
 import { AdminController } from './admin.controller'
 import { AdminDbService } from './admin-db.service'
 import { AdminProfilesDb } from './admin-profiles.db'
+import { AdminStatisticsDb } from './admin-statistics.db'
 import { ProfileModerationService } from './profile-moderation.service'
 import { AdminGuard } from './require-admin.decorator'
 import { TwoFactorResetService } from './two-factor-reset.service'
@@ -20,6 +21,7 @@ import { TwoFactorResetService } from './two-factor-reset.service'
   providers: [
     AdminDbService,
     AdminProfilesDb,
+    AdminStatisticsDb,
     AdminGuard,
     TwoFactorResetService,
     ProfileModerationService,

@@ -176,10 +176,13 @@ unit "dns" {
     spf_includes            = local.env.cloudflare.spf_includes
     delegated_label         = local.dns.delegated
     delegation_name_servers = local.dns.delegated_name_servers
+    # The addresses the zone's mail reaches, entered as a secret is: a person's address never
+    # enters the repository
+    forward_to_secret = local.env.cloudflare.forward_to_secret
   }
 
   autoinclude {
-    # The token is read from the secrets
+    # The token and the addresses are read from the secrets
     dependencies {
       paths = [unit.secrets.path]
     }

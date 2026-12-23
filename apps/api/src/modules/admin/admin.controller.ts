@@ -5,6 +5,7 @@ import { TenantContextService } from '../../common/als/tenant-context.service'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { AdminDbService } from './admin-db.service'
 import { AdminProfilesDb } from './admin-profiles.db'
+import { AdminStatisticsDb } from './admin-statistics.db'
 import { ProfileModerationService } from './profile-moderation.service'
 import { RequireAdmin } from './require-admin.decorator'
 import { TwoFactorResetService } from './two-factor-reset.service'
@@ -22,6 +23,7 @@ export class AdminController {
     private readonly files: FilesService,
     private readonly profiles: AdminProfilesDb,
     private readonly moderation: ProfileModerationService,
+    private readonly platform: AdminStatisticsDb,
   ) {}
 
   /** The admin of the request, after one more write on the counter the admin's writes share. */
@@ -99,6 +101,12 @@ export class AdminController {
   @RequireAdmin()
   actions() {
     return implement(contract.admin.actions).handler(({ input }) => this.admin.actions(input.query))
+  }
+
+  @Implement(contract.admin.statistics)
+  @RequireAdmin()
+  statistics() {
+    return implement(contract.admin.statistics).handler(() => this.platform.statistics())
   }
 
   // The admin's side of the public profile (docs/specs/0016-public-profile.md, T1-T14). Taking a

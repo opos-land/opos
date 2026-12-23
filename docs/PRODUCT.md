@@ -204,8 +204,17 @@ An org with settings write access, or a head, invites by email. The invitation s
 membership — role, permissions on both levels, expiry — within [5.2](#52-anti-escalation-policy).
 A confirmed account outside the team joins at once; any other email address gets a link, valid 7 days,
 that works once and only for an account whose confirmed email address is the invited one. An invitation
-stands only while its sender could still send it, and exists only in its link until accepted. A
+stands only while its sender could still send it, and goes with its sender's membership. A
 convention sends up to 20 an hour.
+
+**A pending invitation is kept until it is accepted or withdrawn**
+([0202](adr/0202-keep-a-pending-invitation-in-the-database.md)). Whoever reads the convention's team
+sees whom it invited, with what access, by whom and until when, and in an edition the invitations
+that open it. An email address has one invitation in a convention at a time. An org with settings
+write access withdraws anyone's, and its link stops working at once. A head's only a head ends: an
+org neither withdraws it nor adds its email address to the team with another access while it is
+pending. An org who could send an invitation now sends it again, becomes its sender, and only the
+newest link works.
 
 ---
 
@@ -569,6 +578,19 @@ the amount, the time and the provider's number of the transaction, and nothing o
 account. Of an email of an order it keeps what the email said as it went out, for as long as the
 order, without the QR code and the order link.
 
+Of a person invited to a convention's team it keeps the email address and the access offered, until
+the invitation is accepted or withdrawn, or for 30 days after it expires; a suspended convention
+keeps its invitations until it is restored or deleted. Only that team's readers see them, and
+whoever opens the invitation's link sees the email address.
+
+**A convention controls the data of its orders**; the business that runs OPOS controls the rest, an
+account and what it does on the platform, and processes the data of orders on each convention's
+behalf and on its instructions
+([0200](adr/0200-let-a-convention-control-the-data-of-its-orders.md)). The privacy policy names that
+business ([0199](adr/0199-name-the-business-that-runs-opos-in-its-privacy-policy.md)), the legal
+basis of each purpose, the services that process the data and what leaves the European Economic
+Area.
+
 **Account deletion is self-service**, after a fresh sign-in, and takes likes, reviews, memberships
 and registrations with it, and the profile, its avatar and the reports of it. Orders stay as the convention's sales records; a last head hands the
 role over first.
@@ -614,6 +636,13 @@ it, no place, time, device or copyright field
 ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md)). A file
 goes with what it was uploaded for, with its edition, its convention or its account; a removed one
 can be recovered by the operators for three months, and from a backup for up to six. Emails reach the mail provider only over an encrypted connection.
+**Error reports are scrubbed of personal data**: the errors of the API and of every
+application's pages go to an error tracker inside each environment's own cluster, the pages' through
+the API, with email addresses, tokens, cookies, headers, request bodies and the values of a failed
+or refused query taken out, though an error's own message may still quote a value; reports are
+kept 14 days and only the operators read them, told of a new error by email and in their Discord
+channel, outside the EU, with the error's name and message; the privacy policy says so
+([0193](adr/0193-track-errors-with-bugsink-in-the-cluster.md)).
 There are no tracking or advertising cookies; the sign-in cookie is
 strictly necessary. **A tracker runs only with the visitor's consent**: analytics, advertising or any
 other tool the portal does not strictly need, allowed or refused per category in the consent banner
@@ -623,8 +652,9 @@ attendees' data, and the admin application run none
 maps of the portal and the panel come from OpenFreeMap with no consent asked: it sets no cookie
 and keeps no IP address in its access logs, and the privacy policy names it
 ([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). **The privacy policy
-and the platform's terms ship with the MVP**, after a legal review, in every
-interface language.
+and the platform's terms ship with the MVP** in Polish, the text that binds, under a summary in
+plain language in every interface language
+([0201](adr/0201-bind-the-legal-documents-in-polish-under-a-summary-in-plain-language.md)).
 
 ---
 
@@ -634,7 +664,10 @@ interface language.
 
 - The core: accounts, conventions, editions, two-level permissions with expiry, data isolation
 - The admin application: conventions with their first heads, their URLs, suspension and
-  deletion ([0029](adr/0029-ship-four-web-applications.md)); organizer invitations by email
+  deletion ([0029](adr/0029-ship-four-web-applications.md)), and the statistics of the platform,
+  which hold nothing of what a convention sells
+  ([0204](adr/0204-let-the-admin-count-editions-shops-and-files-across-tenants-and-never-orders.md));
+  organizer invitations by email
 - Polish and English; language and time zone per convention
 - Sign-in by email or Google, with only our own domain on Google's screens
   ([0168](adr/0168-run-google-sign-in-in-the-api-and-hand-supabase-auth-the-id-token.md)),

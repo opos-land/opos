@@ -383,6 +383,35 @@ test.describe('conventions in the admin application', () => {
   })
 })
 
+test.describe('the statistics in the admin application', () => {
+  test('an admin finds a convention with its stage and opens its page from the row', async ({
+    page,
+    accounts,
+    admins,
+    tenants,
+  }) => {
+    const admin = await admins.create()
+    const head = await accounts.create()
+    const tenant = await tenants.create({ headEmail: head.email })
+    const row = page.getByRole('row').filter({ hasText: tenant.name })
+    await signInToAdmin(page, admin)
+    await page.getByRole('link', { name: 'Statistics', exact: true }).click()
+
+    await expect(page.getByRole('heading', { name: 'Statistics', level: 1 })).toBeVisible()
+    await expect(row).toContainText('No edition')
+
+    // The numbers are those of the moment the screen is opened.
+    await tenants.addEdition(tenant.id, { isActive: true, isPublished: true })
+    await page.getByRole('link', { name: 'Conventions', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Conventions', level: 1 })).toBeVisible()
+    await page.getByRole('link', { name: 'Statistics', exact: true }).click()
+    await expect(row).toContainText('Edition published')
+
+    await row.getByText('Edition published').click()
+    await expect(page.getByRole('heading', { name: tenant.name, level: 1 })).toBeVisible()
+  })
+})
+
 test.describe('accounts in the admin application', () => {
   test('a reset account next signs in to the portal without a code; an unknown address is refused', async ({
     page,

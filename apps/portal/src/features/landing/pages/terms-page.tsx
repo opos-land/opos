@@ -1,140 +1,84 @@
-// DRAFT, PENDING LEGAL REVIEW. These terms are a working draft written from
-// docs/specs/0016-public-profile.md and have not been reviewed by a lawyer. Before the production
-// launch a legal review must approve the text in both languages and add what a draft cannot
-// state: who runs OPOS, the real contact address and what else the law asks of such terms.
-
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CONTACT_EMAIL } from '@opos/contract'
-import { type ReactNode } from 'react'
-import { Link } from 'react-router'
-import { PRIVACY_PATH } from '../../../shared/config/routes'
+import { isLocale } from '@opos/i18n'
+import { activeLocale } from '../../../shared/lib/i18n'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { linkClass, Page } from '../../../shared/ui'
-
-function Part({ title, children }: { title: ReactNode; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-heading">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
-function Points({ children }: { children: ReactNode }) {
-  return <ul className="flex list-disc flex-col gap-2 pl-5">{children}</ul>
-}
+import { Page } from '../../../shared/ui'
+import { LegalDocument } from '../components/legal-document'
+import { LegalSummary } from '../components/legal-summary'
+import terms from '../documents/terms.pl.md?raw'
+import { formatInForceFrom } from '../in-force'
+import { OPERATOR, TERMS_IN_FORCE_FROM } from '../operator'
 
 /**
  * The platform's terms (docs/specs/0016-public-profile.md, M1-M5), linked from the registration
- * form, from where a profile is published and from the footer: who may have an account, what a
- * name and a profile may not hold, how a profile is reported, what an administrator may do about
- * it and how a decision is contested.
+ * form, from where a profile is published and from the footer: a summary in plain language in the
+ * reader's language, then the terms themselves in Polish, which bind
+ * (docs/adr/0201-bind-the-legal-documents-in-polish-under-a-summary-in-plain-language.md).
  */
 export function TermsPage() {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   usePageTitle(t`Terms`)
+  const inForceFrom = formatInForceFrom(
+    isLocale(i18n.locale) ? i18n.locale : activeLocale(),
+    TERMS_IN_FORCE_FROM,
+  )
   return (
     <Page
       title={<Trans>Terms</Trans>}
       lead={<Trans>The rules of using OPOS. By creating an account you accept them.</Trans>}
     >
-      <Part title={<Trans>Your account</Trans>}>
-        <p>
+      <LegalSummary
+        binding={
           <Trans>
-            An account is for a person who is 16 or older. A younger attendee needs no account: a
-            ticket names its holder, whoever ordered it.
+            This summary is not part of the terms. The terms in force from {inForceFrom} are the
+            Polish text below.
           </Trans>
-        </p>
-        <p>
+        }
+      >
+        <li>
           <Trans>
-            How OPOS handles your personal data is in the{' '}
-            <Link to={PRIVACY_PATH} className={linkClass}>
-              privacy policy
-            </Link>
-            .
+            OPOS is free. You pay only for tickets, and you pay the convention that sells them.
           </Trans>
-        </p>
-      </Part>
-
-      <Part title={<Trans>Your public name, your avatar and your profile</Trans>}>
-        <p>
+        </li>
+        <li>
           <Trans>
-            Your public name is shown wherever your account is named to everyone, and your avatar is
-            public from the moment you upload it. Your profile is private until you publish it. What
-            you show there is yours to choose, within these rules:
+            An account is for a person who is 16 or older. Creating one accepts these terms, and you
+            may delete it at any time.
           </Trans>
-        </p>
-        <Points>
-          <li>
-            <Trans>
-              A profile and a public name are your own. They hold no picture, name or identity of
-              someone else.
-            </Trans>
-          </li>
-          <li>
-            <Trans>Nothing offensive, hateful or unlawful.</Trans>
-          </li>
-          <li>
-            <Trans>No spam and no advertising.</Trans>
-          </li>
-          <li>
-            <Trans>
-              An avatar is a picture you have the right to show: of yourself, or one whose rights
-              are yours.
-            </Trans>
-          </li>
-        </Points>
-      </Part>
-
-      <Part title={<Trans>Reports</Trans>}>
-        <p>
+        </li>
+        <li>
           <Trans>
-            Anyone may report a published profile, from its page. The administrators of OPOS read
-            every report and decide whether the profile stays.
+            When you buy a ticket, your contract is with the convention: it handles refunds and
+            complaints about tickets.
           </Trans>
-        </p>
-      </Part>
-
-      <Part title={<Trans>What the administrators may do</Trans>}>
-        <Points>
-          <li>
-            <Trans>
-              They may take a profile down: it stops being public, its avatar is removed and it
-              cannot be published until they restore it.
-            </Trans>
-          </li>
-          <li>
-            <Trans>
-              They may clear the public name of an account. You may enter a public name again that
-              keeps these rules.
-            </Trans>
-          </li>
-          <li>
-            <Trans>They change nothing else of what a profile says.</Trans>
-          </li>
-        </Points>
-        <p>
+        </li>
+        <li>
           <Trans>
-            Each time they write to you by email: what was done, which rule of these terms it rests
-            on and how to contest it. A person decides, never a program.
+            Your public name, avatar, profile and reviews are your own, with nothing offensive,
+            hateful or unlawful, no spam and no advertising.
           </Trans>
-        </p>
-      </Part>
-
-      <Part title={<Trans>If you do not agree with a decision</Trans>}>
-        <p>
+        </li>
+        <li>
           <Trans>
-            Change your profile and ask for a review on its page, or write to {CONTACT_EMAIL} and
-            say why.
+            Anyone may report content. A person decides what follows, tells you why by email, and
+            you may contest it within 14 days.
           </Trans>
-        </p>
-      </Part>
-
-      <Part title={<Trans>Contact</Trans>}>
-        <p>
-          <Trans>Write to the people who run OPOS at {CONTACT_EMAIL}.</Trans>
-        </p>
-      </Part>
+        </li>
+        <li>
+          <Trans>
+            Questions and complaints go to {CONTACT_EMAIL}. We answer a complaint within 14 days.
+          </Trans>
+        </li>
+      </LegalSummary>
+      <LegalDocument
+        text={terms}
+        values={{
+          ...OPERATOR,
+          contactEmail: CONTACT_EMAIL,
+          inForceFrom: formatInForceFrom('pl', TERMS_IN_FORCE_FROM),
+        }}
+      />
     </Page>
   )
 }

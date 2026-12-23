@@ -1194,6 +1194,10 @@ export async function deploy({
             '--show-error',
             '--aws-sigv4',
             `aws:amz:${settings.region}:s3`,
+            // S3 refuses a request without the hash of its body, empty for a GET, which a curl
+            // older than 8 does not send itself
+            '-H',
+            'x-amz-content-sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
             '-K',
             '-',
             url,

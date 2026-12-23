@@ -5,6 +5,7 @@ import {
   openPanelAccountPage,
   panelUrl,
   portalUrl,
+  signInThroughLink,
   signInToPanel,
   signInToPortal,
   signOutOfPanel,
@@ -174,6 +175,23 @@ test.describe('the portal session', () => {
     await expect(page.getByText('Your profile is private: only you see it.')).toBeVisible()
     return attendee
   }
+
+  test(
+    'signing in from the header leads back to the page it was pressed on',
+    { tag: '@mobile' },
+    async ({ page, accounts, tenants }) => {
+      const attendee = await accounts.create()
+      const tenant = await tenants.create({ headEmail: (await accounts.create()).email })
+      const convention = portalUrl(`/${tenant.slug}`)
+      const header = page.getByRole('banner')
+      await page.goto(convention)
+
+      await signInThroughLink(header.getByRole('link', { name: 'Sign in' }), attendee)
+
+      await expect(page).toHaveURL(convention)
+      await expect(header.getByRole('link', { name: 'Account', exact: true })).toBeVisible()
+    },
+  )
 
   test('an expired access cookie is renewed by POST /auth/refresh and the portal stays signed in', async ({
     page,

@@ -137,11 +137,31 @@ describe('Layout', () => {
 
     const header = screen.getByRole('banner')
     expect(within(header).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
-      '/login',
+      '/login?redirect=%2F',
     )
     expect(
       within(header).getByRole('link', { name: 'Create an account' }).getAttribute('href'),
-    ).toBe('/register')
+    ).toBe('/register?redirect=%2F')
+  })
+
+  it.each([
+    ['the page it stands on', '/convention-a?day=2', '?redirect=%2Fconvention-a%3Fday%3D2'],
+    [
+      'the page the sign-in screen returns to',
+      '/login?redirect=%2Fprivacy',
+      '?redirect=%2Fprivacy',
+    ],
+    ['the account from an order link, whose token never reaches a query', '/order#secret', ''],
+  ])('leads sign-in and registration back to %s', (_name, url, query) => {
+    view(url)
+
+    const header = within(screen.getByRole('banner'))
+    expect(header.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
+      `/login${query}`,
+    )
+    expect(header.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe(
+      `/register${query}`,
+    )
   })
 
   it('offers no new account to a signed-in user', () => {
@@ -227,7 +247,9 @@ describe('Layout', () => {
     useSession.setState({ status: 'unavailable', account: null })
     view()
 
-    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login')
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
+      '/login?redirect=%2F',
+    )
   })
 
   it('offers neither the account nor sign-in while the account is being asked for', () => {

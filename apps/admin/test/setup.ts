@@ -1,5 +1,6 @@
-// jsdom has no matchMedia, which the theme asks whether the system is dark: a light system here.
-if (typeof window !== 'undefined' && !window.matchMedia) {
+// The theme asks matchMedia whether the system is dark. jsdom's own answers for a virtual screen of
+// its choosing, so every query is answered no here: a light system.
+if (typeof window !== 'undefined') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: (query: string): MediaQueryList => ({
@@ -13,4 +14,13 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
       dispatchEvent: () => false,
     }),
   })
+}
+
+// jsdom has no ResizeObserver, which a chart asks for the size of its box: one that never reports.
+if (typeof window !== 'undefined' && !window.ResizeObserver) {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
 }

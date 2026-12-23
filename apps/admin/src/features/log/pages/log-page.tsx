@@ -6,6 +6,7 @@ import { formatDateTime } from '@opos/i18n'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { usePageTitle } from '../../../shared/lib/page-title'
+import { browserTimeZone } from '../../../shared/lib/time-zone'
 import {
   Button,
   ErrorMessage,
@@ -21,9 +22,6 @@ import {
   TableSkeleton,
 } from '../../../shared/ui'
 import { logOptions } from '../api/log'
-
-/** The log is the platform's record and names no tenant's time zone: the browser's. */
-const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 /**
  * What each entry records, in words: what was done, in the past tense. The reset's English reads

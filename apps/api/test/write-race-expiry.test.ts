@@ -44,12 +44,15 @@ afterAll(async () => {
 type Sql = Awaited<ReturnType<typeof openTransaction>>['sql']
 
 describe('a write while the access of its actor ends', () => {
-  // Anti-escalation already refuses an expiring org most member changes, and a new pairing
-  // code for a scanner that works longer than the org's own access, so this covers the routes
-  // that check nothing but the permission.
+  // Anti-escalation already refuses an expiring org most member changes, sending again an
+  // invitation whose access outlasts the org's own, and a new pairing code for a scanner that
+  // works longer, so this covers the routes that check nothing but the permission.
   it.each(
     Object.entries(writes).filter(
-      ([name]) => !name.includes('members') && name !== 'scanners.renewPairing',
+      ([name]) =>
+        !name.includes('members') &&
+        name !== 'tenants.invitations.resend' &&
+        name !== 'scanners.renewPairing',
     ),
   )('%s refuses once the access of its actor ends while it waits', async (_, build) => {
     // The same expiry with nothing holding the lock: the org is active when its write starts.

@@ -2575,12 +2575,15 @@ describe('recovery:copy', () => {
     const curls = fake.calls.filter(({ file }) => file === 'curl')
     assert.ok(curls.length >= 3)
     for (const { args, input } of curls) {
-      assert.deepEqual(args.slice(0, 6), [
+      // The hash of the empty body S3 requires, which a curl older than 8 does not send itself
+      assert.deepEqual(args.slice(0, 8), [
         '--fail',
         '--silent',
         '--show-error',
         '--aws-sigv4',
         'aws:amz:fr-par:s3',
+        '-H',
+        'x-amz-content-sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
         '-K',
       ])
       assert.match(args.at(-1), /^https:\/\/s3\.fr-par\.scw\.cloud\/opos-land-dev-tofu-state[/?]/)

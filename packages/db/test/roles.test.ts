@@ -406,4 +406,58 @@ describe('applyRoles', () => {
       await expect(applyRoles(tx, passwords)).resolves.toBeUndefined()
     })
   })
+
+  // docs/adr/0203-point-postgrest-at-an-empty-schema-while-the-data-api-is-off.md
+  describe('the schema PostgREST exposes', () => {
+    const SCHEMA = 'pgrst_no_exposed_schemas'
+
+    /** The schema's grants and the number of objects it holds; no row when it does not exist. */
+    const exposed = (tx: postgres.TransactionSql) => tx<{ acl: string | null; objects: number }[]>`
+      select nspacl::text as acl,
+        (select count(*) from pg_class where relnamespace = n.oid)::int
+        + (select count(*) from pg_proc where pronamespace = n.oid)::int
+        + (select count(*) from pg_type where typnamespace = n.oid)::int as objects
+      from pg_namespace n
+      where n.nspname = ${SCHEMA}
+    `
+
+    it('points PostgREST at an empty schema where neither exists, as after a restore', async () => {
+      await rolledBack(async (tx) => {
+        await tx.unsafe(`
+          drop schema if exists ${SCHEMA};
+          alter role authenticator reset pgrst.db_schemas;
+        `)
+
+        await applyRoles(tx, passwords)
+
+        expect(await roleSettings(tx, 'authenticator')).toContain(`pgrst.db_schemas=${SCHEMA}`)
+        expect(await exposed(tx)).toEqual([{ acl: null, objects: 0 }])
+      })
+    })
+
+    it('sets it again after the dashboard pointed PostgREST elsewhere', async () => {
+      await rolledBack(async (tx) => {
+        await tx.unsafe(
+          `alter role authenticator set pgrst.db_schemas = 'pg_pgrst_no_exposed_schemas'`,
+        )
+
+        await applyRoles(tx, passwords)
+
+        const settings = await roleSettings(tx, 'authenticator')
+        expect(settings.filter((setting) => setting.startsWith('pgrst.db_schemas='))).toEqual([
+          `pgrst.db_schemas=${SCHEMA}`,
+        ])
+      })
+    })
+
+    it('keeps the schema where it exists already, as after the workaround run by hand', async () => {
+      await rolledBack(async (tx) => {
+        await tx.unsafe(`create schema if not exists ${SCHEMA}`)
+
+        await applyRoles(tx, passwords)
+
+        expect(await exposed(tx)).toEqual([{ acl: null, objects: 0 }])
+      })
+    })
+  })
 })

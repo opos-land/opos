@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import {
   CONDITION_LABELS,
   documentProblem,
-  fileSize,
   KIND_LABELS,
   missingConditions,
   versionUrl,
@@ -41,20 +40,6 @@ describe('versionUrl', () => {
     ).toBe(
       'http://api.opos.localhost:3001/public/tenants/convention-a/document-versions/0e0d8f7e-8a3c-4b5e-9f60-1b2c3d4e5f60',
     )
-  })
-})
-
-describe('fileSize', () => {
-  it.each([
-    [1, 'en', '1 byte'],
-    [512, 'en', '512 bytes'],
-    [512, 'pl', '512 bajtów'],
-    [2048, 'en', '2 kB'],
-    [1536, 'en', '1.5 kB'],
-    [5 * 1024 * 1024, 'en', '5 MB'],
-    [1536, 'pl', '1,5 kB'],
-  ])('words %i bytes in %s as %s', (bytes, locale, text) => {
-    expect(fileSize(bytes, locale)).toBe(text)
   })
 })
 

@@ -11,7 +11,7 @@ The deployed environments, described in OpenTofu units that Terragrunt runs. The
 | `root.hcl`                                | what every unit shares: the state, its encryption, the Scaleway provider                                                                                                            |
 | `cluster.hcl`                             | the Kubernetes and Helm providers of an environment's cluster, by its kind, for the units that change what runs in it                                                               |
 | `supabase.hcl`                            | the Supabase provider, for the units that change what is inside a Supabase project                                                                                                  |
-| `cloudflare.hcl`                          | the Cloudflare provider, for the units that write the records of a zone at Cloudflare                                                                                               |
+| `cloudflare.hcl`                          | the Cloudflare provider, for the units that write the records of a zone and its inbound mail at Cloudflare                                                                          |
 | `modules/`                                | the OpenTofu modules, each with its committed provider lock file                                                                                                                    |
 | `units/`                                  | the catalog: one unit per module, configured by the values a stack hands it                                                                                                         |
 | `live/<environment>/env.yaml`             | the one place an environment is configured: plain settings and the names of its secrets                                                                                             |
@@ -23,13 +23,16 @@ The deployed environments, described in OpenTofu units that Terragrunt runs. The
 
 The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs), `infra:graph`
 [scripts/infra-graph.mjs](../scripts/infra-graph.mjs), `tool:argo`
-[scripts/tool-argo.mjs](../scripts/tool-argo.mjs) and `tool:kubeconfig`
-[scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs); each also runs as `pnpm <name>`
+[scripts/tool-argo.mjs](../scripts/tool-argo.mjs), `tool:gatus`
+[scripts/tool-gatus.mjs](../scripts/tool-gatus.mjs), `tool:kubeconfig`
+[scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs), `errors`
+[scripts/errors.mjs](../scripts/errors.mjs) and `tool:errors`
+[scripts/tool-errors.mjs](../scripts/tool-errors.mjs); each also runs as `pnpm <name>`
 where mise's tools are on the path, and mise installs every tool they drive
 ([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
 apply. An agent never runs a
 command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set,
-secret:check, recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
+secret:check, recovery:copy or destroy, nor secret:get, tool:argo or tool:errors, which print a secret.
 
 | Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,7 +54,10 @@ secret:check, recovery:copy or destroy, nor secret:get or tool:argo, which print
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a DNS record made by hand before the unit wrote it                                                                                                                                                                                                                                       |
 | `mise run tool:argo <environment>`                           | hidden; prints the admin's password of Argo CD and opens its web view through a port-forward, until Ctrl-C; it refuses Dev, whose Argo CD is the shared cluster's                                                                                                                                                                                                       |
+| `mise run tool:gatus <environment>`                          | hidden; opens the outside watcher's page, Gatus, through a port-forward at `http://localhost:8081`, until Ctrl-C; Dev's alone runs one                                                                                                                                                                                                                                  |
 | `mise run tool:kubeconfig <environment>`                     | writes the kubeconfig of the environment's cluster to `infra/live/<environment>/.kubeconfig.yaml`, for `kubectl` by hand, and prints the `export KUBECONFIG=` that points at it; for Dev also the `ssh` command of the tunnel to keep open while `kubectl` runs                                                                                                         |
+| `mise run errors <environment> [command]`                    | reads the error tracker through a port-forward, with the token that may only read: the open issues of every project, `issue <id>` one of them, `events <id>` its latest event with its release and its stack; `--json` prints what the tracker answered                                                                                                                 |
+| `mise run tool:errors <environment>`                         | hidden; prints the password of the error tracker's account and opens its web view through a port-forward on `http://localhost:8000`, until Ctrl-C                                                                                                                                                                                                                       |
 | **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:bootstrap <environment>`                    | makes the state's bucket and passphrase and the project of the bucket of uploaded files, and registers the domain                                                                                                                                                                                                                                                       |
 | `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights, then checks what External Secrets may read                                                                                                                                                                                                                                                         |
@@ -138,7 +144,8 @@ The steps for Dev; another environment follows them with its own names.
    - OPOS's namespaces, `opos`, `turbo-cache`, `backups` and `watch`, which its managers make and
      keep: OPOS's units read them and never make or delete one. Their pods meet Pod Security's
      `restricted` level, which the managers enforce on all four.
-   - k3s's local volumes, with room for `cache.volume_size` and `backups_pull.volume_size`.
+   - k3s's local volumes, with room for `cache.volume_size`, `backups_pull.volume_size` and the
+     error tracker's 5 GiB.
    - The names OPOS writes left to it: the ClusterSecretStore `scaleway`, the Secret
      `scaleway-secret-manager` beside External Secrets, the AppProjects `opos` and `release` and
      the Application `release`. The cluster's own rules admit them only as OPOS's units write
@@ -257,9 +264,8 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
   ([406](https://github.com/opos-land/opos/issues/406)).
   Only `https://watch.dev.opos.land/health` and the heartbeat's push path are routed; the rest of
   Gatus, the probes of public hosts with their response times, no secret, is not routed but is
-  reached inside the shared cluster. An operator reads the page through the tunnel of
-  `tool:kubeconfig dev`: `kubectl -n watch port-forward deploy/watch 8080:8080`, then
-  `http://localhost:8080`. The unit waits for two secrets with a value, and a whole apply of Dev
+  reached inside the shared cluster. An operator opens the page with
+  `mise run tool:gatus dev`, which keeps its tunnel until Ctrl-C. The unit waits for two secrets with a value, and a whole apply of Dev
   stops at it until both are entered. In order:
   1. `mise run deploy:apply dev secrets`, which makes the two secrets the unit reads, empty.
   2. `watch-discord-webhook`: a webhook made in Discord for the alert channel,
@@ -290,7 +296,9 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
 - **A release by hand.** When Dev missed the head of `develop`, as after a failed build or a
   cluster made anew, run the `release-dev` workflow on `develop`
   (`gh workflow run release-dev.yml --ref develop`, or Actions, "Run workflow"). It releases the
-  head once CI's checks of its push passed, and refuses it otherwise.
+  head once CI's checks of its push passed, and refuses it otherwise. Argo CD does not try again a
+  commit whose sync failed, such as one that needed a unit applied first: after the apply, run the
+  workflow, whose run marks the release anew so Argo CD syncs it again and every pod rolls out.
 - **A change of the add-ons** is the cluster's managers', in the repository that manages it.
 - **A change of a setting** is an operator's apply of `cluster-config`; the workloads read a
   changed setting at their next rollout.
@@ -302,17 +310,20 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
   production.
 - **`kubectl` by hand.** `mise run tool:kubeconfig dev` writes the kubeconfig and prints the `ssh`
   command of the tunnel; keep it open in another shell while `kubectl` runs.
+- **Errors.** Dev runs its own error tracker, as production does ([The error tracker](#the-error-tracker));
+  its alerts reach Mailpit alone.
 
-| Check, after the first release                  | Expect                                                          |
-| ----------------------------------------------- | --------------------------------------------------------------- |
-| the log of the `database-steps` Job             | the roles, the migrations, the verification and the seed passed |
-| `https://api.dev.opos.land/health`              | `200`, without basic auth, and `X-Opos-Commit` the commit       |
-| the portal, the panel and the admin application | a certificate of Let's Encrypt, basic auth, then the app        |
-| a sign-up on the portal                         | the confirmation mail in `https://mail.dev.opos.land`           |
-| the `imgproxy` and `portal-head` Deployments    | available                                                       |
-| `https://watch.dev.opos.land/health`            | `200`, without basic auth                                       |
-| the source of an edition's page on the portal   | a title that names the edition, and `og:title` in its head      |
-| the `release` job of a push to `develop`        | "Dev runs" and the commit                                       |
+| Check, after the first release                   | Expect                                                          |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| the log of the `database-steps` Job              | the roles, the migrations, the verification and the seed passed |
+| `https://api.dev.opos.land/health`               | `200`, without basic auth, and `X-Opos-Commit` the commit       |
+| the portal, the panel and the admin application  | a certificate of Let's Encrypt, basic auth, then the app        |
+| a sign-up on the portal                          | the confirmation mail in `https://mail.dev.opos.land`           |
+| the `imgproxy` and `portal-head` Deployments     | available                                                       |
+| `https://watch.dev.opos.land/health`             | `200`, without basic auth                                       |
+| the source of an edition's page on the portal    | a title that names the edition, and `og:title` in its head      |
+| the `release` job of a push to `develop`         | "Dev runs" and the commit                                       |
+| the `errors` Deployment and the `sourcemaps` Job | available, and the Job succeeded after the sync                 |
 
 The API and the database steps reach the project through Supavisor's session mode, over IPv4
 ([0115](../docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)). If
@@ -331,16 +342,19 @@ never by an agent:
    `opos-land-production` and writes its id into `scaleway.project_id` of `live/production/env.yaml`;
    then `mise run deploy:bootstrap production`, which makes the state, the files project and the
    backups project and writes their ids. Commit them.
-2. **Cloudflare.** In the dashboard of `opos.land`, make an API token that may edit the zone's DNS
-   and nothing else, and write the zone's id into `cloudflare.zone_id`. Cloudflare issues a token
-   by hand alone.
+2. **Cloudflare.** In the dashboard of `opos.land`, make an API token with, for the zone `opos.land`
+   alone, Zone Read, DNS Edit, Zone Settings Edit and Email Routing Rules Edit, and, for its account
+   alone, Email Routing Addresses Edit and Workers Scripts Edit, and nothing else
+   ([0198](../docs/adr/0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md));
+   write the zone's id into `cloudflare.zone_id`. Cloudflare issues a token by hand alone.
 3. **Operators.** As in Dev's steps 4 and 5: `deploy:apply production shared` by the administrator,
    `deploy:access:grant`, then `deploy:apply production secrets`, and each entered secret:
    `cloudflare-api-token`, `supabase-access-token`, `supabase-db-password`, `google-client-id`,
    `google-client-secret`, `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)), and
    `alert-emails`, the addresses the alerts reach beside the operators', and
-   `alert-discord-webhook`, the webhook of the Discord channel the critical ones reach; both with
-   `--echo`. The secret `heartbeat-token` is generated by that apply; Dev's step enters it there
+   `alert-discord-webhook`, the webhook of the Discord channel the critical ones reach, and
+   `mail-forward-to`, the operators' own addresses every address of the zone is forwarded to, split
+   by commas or lines; the three with `--echo`. The secret `heartbeat-token` is generated by that apply; Dev's step enters it there
    ([The deployment](#the-deployment), the watcher).
 4. **Supabase.** A Free project in `eu-central-1`, in an organisation of its own owned by the
    operators ([SUPABASE.md](SUPABASE.md)); its reference and its session pooler's host into
@@ -349,11 +363,19 @@ never by an agent:
    unit adopts each one at a name it writes, the apex's `A` record and the SPF among them, and
    changes it to what it says; its plan shows them as imported. It stops instead when a name holds
    two records it would replace, or an `AAAA` record beside a host: delete the extra ones in
-   Cloudflare. The zone's MX records and anything else the unit does not name stay as they are.
+   Cloudflare. Anything else the unit does not name stays as it is, but for the zone's mail: delete
+   the MX records of any other provider in Cloudflare, since Email Routing does not start beside
+   them and the plan stops while one is there.
 6. **The operators' address**, where alerts and Let's Encrypt write, into `operators.email`.
 7. **Apply the rest:** `mise run deploy:apply production`. It goes in rounds: the cluster and the
    buckets first, then the records, which wait up to an hour for Transactional Email's validation,
    then the cluster's add-ons, then its configuration, Argo CD's root application among it.
+   The records' round makes a destination of each address of `mail-forward-to`, and Cloudflare
+   mails each a link that its holder follows; until then the Worker cannot forward to it. Then
+   `dig TXT opos.land` shows one SPF record, naming both `_spf.mx.cloudflare.net` and
+   Transactional Email: Email Routing may rewrite that record or add one as it starts. A rewritten
+   record the next apply writes back, once it is unlocked in Email Routing's settings if the apply
+   is refused; a second one stops the plan, and is deleted in Cloudflare.
 8. **The release App and the rulesets**, which let it alone update `release/production` and write a
    tag ([0124](../docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)).
    An owner of the organisation makes it at
@@ -420,6 +442,7 @@ list the rules under Custom.
 | a request with a forged `X-Forwarded-For`           | the rate limit counts the request's own address                                                   |
 | `kubectl drain` of one node                         | every host keeps answering                                                                        |
 | a sign-up on the portal                             | the confirmation mail arrives, SPF and DKIM passing                                               |
+| a mail to any address of `opos.land`                | each operator receives it                                                                         |
 | an uploaded image and a variant of it               | both answer                                                                                       |
 | the `backup` CronJob after six hours                | a new `.dump.age` in the bucket, and its copy on Dev's server                                     |
 | the `backup-files` CronJob after a day              | a new `-files.tar.age` in the bucket, and its copy on Dev's server                                |
@@ -431,7 +454,8 @@ list the rules under Custom.
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given
-  an earlier released commit, rolls back to it without building. A commit released before
+  an earlier released commit, rolls back to it without building. Its run marks the release anew,
+  so Argo CD syncs again a commit whose sync failed, once what refused it is applied. A commit released before
   2026-12-05 names Argo CD's `default` project, which admits nothing: Argo CD refuses its sync and
   production keeps the release it runs.
 - **A change of the add-ons or of a setting** is an operator's apply of `cluster-addons` or
@@ -439,12 +463,57 @@ list the rules under Custom.
 - **A new kind in `k8s`** goes into the project of a release,
   `modules/cluster-config/projects/opos.yaml`, in the same change; an operator applies
   `cluster-config` before the release that uses it, or Argo CD refuses that release's sync
-  ([0151](../docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)).
+  ([0151](../docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)),
+  and the release is run again by hand after the apply.
 - **Admins.** The account signs up on the portal with an email address and a password, confirms
   it and turns two-factor authentication on in its settings; then an operator runs
   `mise run deploy:admin:grant production <email>`. It runs `pnpm db:admin:grant` in a Job made
   from the pod of the last release's database steps, prints its log and deletes it.
   `deploy:admin:revoke` takes the role away the same way.
+
+## The error tracker
+
+Each environment runs Bugsink, the `errors` workload of [k8s/base/errors.yaml](k8s/base/errors.yaml):
+the API sends it its own unexpected errors and forwards the frontends', and after each sync the
+`sourcemaps` Job uploads the source maps the web images hold beside what they serve
+([0193](../docs/adr/0193-track-errors-with-bugsink-in-the-cluster.md),
+[0196](../docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md)). One pod
+keeps its SQLite database on a 5 GiB volume, block storage in production and the node's disk on
+Dev, which Argo CD never deletes and which has no backup; it keeps events, the issues left without
+one and the maps 14 days. No host routes to it, and only the API and the Job reach it.
+
+- **Its setup** runs at every start of the pod, from `k8s/base/errors/provision.py`: one account,
+  the operators' address, whose password is the secret `errors-admin-password`; the projects
+  `api`, `portal`, `panel` and `admin`, whose key is `errors-key`; a token that may only upload maps,
+  `errors-upload-token`, and one that may only read issues, events and projects,
+  `errors-read-token`; and in production the Discord alert of each project, to the channel of
+  `alert-discord-webhook`. A new issue alerts of the API alone, as anyone can open one in a
+  frontend's project through the tunnel; read those with `mise run errors`. Anything else, made by
+  hand in its web view, goes at the next start.
+  Rotate a value by raising its number in `env.yaml` and applying `secrets`; the pod takes it at
+  its next rollout.
+- **Before the first release that holds it**, in each environment: apply `secrets`, which makes its
+  five values; have an administrator apply `shared`, which lets External Secrets read them; and
+  apply `cluster-config`, whose project of a release admits its ConfigMap and its volume.
+- **Its issues** are read through the cluster's API alone, under the operator's own key:
+  `mise run errors <environment>` lists the open ones, `issue <id>` shows one and `events <id>` its
+  latest event with the release and the source's frames, with the token that may only read and
+  prints nothing secret. **Its web view**: `mise run tool:errors <environment>` prints the
+  password of its account, the operators' address, and opens it through a port-forward on
+  `http://localhost:8000`, where the links of its alerts open.
+- **A new version of Bugsink** changes the image's digest in `k8s/base/errors.yaml`; run
+  `mise run infra:images`, which sets the new image up twice and checks which projects alert, sends
+  it an error, uploads the portal's maps to it, reads the issue back and keeps it 14 days, and
+  checks that `k8s/base/errors/start.sh` still starts it as its image does.
+
+| Check, after the first release with it                   | Expect                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| the log of the `provision` container of the `errors` pod | `provision: 4 projects, 2 tokens, Discord on` (`off` on Dev)                                |
+| the `sourcemaps` Job                                     | succeeded, each frontend's maps uploaded                                                    |
+| `curl` to `errors:8000` from a pod other than the API    | no answer                                                                                   |
+| an error thrown in the panel's console on a bundle frame | an issue of `panel` with the release and the source's frames                                |
+| an unexpected error of the API                           | an issue of `api` under its route, with the release                                         |
+| a new issue                                              | a mail at the operators' address (Mailpit on Dev), and in production in the Discord channel |
 
 ## The repository on GitHub
 
@@ -463,8 +532,9 @@ changed one replaces the ruleset of its name, whose id
 Private vulnerability reporting, the first channel of [SECURITY.md](../SECURITY.md), is turned on
 the same way:
 `gh api --method PUT repos/opos-land/opos/private-vulnerability-reporting`; `security@opos.land`,
-its second, is an address of the zone's inbound mail, which OpenTofu does not hold either
-([0166](../docs/adr/0166-take-vulnerability-reports-through-githubs-private-reporting-and-a-mail-address.md)).
+its second, reaches the operators as every address of the zone does, through the `dns` unit's
+Email Routing
+([0198](../docs/adr/0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md)).
 
 ## Secrets
 

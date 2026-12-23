@@ -16,6 +16,7 @@ describe('allows', () => {
     'AGPL-3.0',
     'SSPL-1.0',
     'BUSL-1.1',
+    'FSL-1.1-MIT',
     'CC-BY-NC-4.0',
     'Unknown',
     'SEE LICENSE IN LICENSE.md',
@@ -23,6 +24,10 @@ describe('allows', () => {
   ]) {
     it(`refuses ${JSON.stringify(id)}`, () => assert.equal(allows(id), false))
   }
+
+  it("allows FSL-1.1-Apache-2.0, the licence of Sentry's tooling (docs/adr/0195)", () => {
+    assert.equal(allows('FSL-1.1-Apache-2.0'), true)
+  })
 
   it('allows a choice when one side is allowed', () => {
     assert.equal(allows('(MIT OR GPL-3.0)'), true)

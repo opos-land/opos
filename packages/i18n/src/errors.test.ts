@@ -199,6 +199,14 @@ describe('errorMessage', () => {
       'Skaner nie może działać dłużej niż twój dostęp do konwentu. Ustaw wcześniejszy koniec albo poproś organizatora, którego dostęp trwa dłużej.',
     ],
     [
+      'invitation.revoked',
+      'To zaproszenie nie jest już ważne. Otwórz najnowszy e-mail z zaproszeniem albo poproś organizatorów konwentu o nowe.',
+    ],
+    [
+      'invitation.pending',
+      'Na ten adres e-mail wysłano już zaproszenie. Znajdziesz je na stronie zespołu.',
+    ],
+    [
       'scanner.ended',
       'Dostęp tego skanera został cofnięty albo wygasł, więc skaner nie dostanie nowego kodu parowania. Włącz nowy skaner.',
     ],

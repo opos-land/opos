@@ -118,7 +118,7 @@ describe('NavigationSkeleton', () => {
   it('draws the tabs and the line they stand on, as the real navigation does', () => {
     const { container } = render(<NavigationSkeleton />)
     const row = container.querySelector('[data-slot=skeleton-navigation]')
-    expect(row?.children).toHaveLength(6)
+    expect(row?.children).toHaveLength(7)
     expect(row?.lastElementChild?.className).toContain('grow')
     expect(row?.lastElementChild?.className).toContain('border-b')
   })

@@ -22,11 +22,13 @@ import {
 import { VerifyCheckoutPage, VerifyEditionPage, VerifyShopPage } from '../features/verification'
 import { NotFoundView } from '../shared/ui'
 import { Layout } from './layout'
+import { RouteError } from './route-error'
 
 // Routes only mount a view from a feature.
 export const router = createBrowserRouter([
   {
     element: <Layout />,
+    errorElement: <RouteError />,
     children: [
       { path: '/', element: <LandingPage /> },
       { path: '/privacy', element: <PrivacyPage /> },

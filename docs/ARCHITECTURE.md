@@ -22,19 +22,19 @@ graph LR
     imgproxy -->|signed URL| s3
 ```
 
-| Part                | Role                                                                                                                                                                                                                                                                                                                                                |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/api`          | NestJS, Drizzle ([0005](adr/0005-build-the-api-with-nestjs-and-drizzle.md)), oRPC ([0006](adr/0006-define-the-api-in-an-orpc-contract.md)): the only backend, and the only holder of a Supabase URL or key                                                                                                                                          |
-| `apps/panel`        | the organizers' SPA, desktop-first; later also the scanner under `/scanner`                                                                                                                                                                                                                                                                         |
-| `apps/portal`       | the attendees' SPA, mobile-first: home page with the list of editions, account, convention and edition pages; a server beside it answers the document of each page with that page's head ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md))                                                                             |
-| `apps/admin`        | the admins' SPA: the conventions with their suspension and deletion, the reset of an account's two-factor authentication, the log ([0029](adr/0029-ship-four-web-applications.md))                                                                                                                                                                  |
-| `packages/contract` | the oRPC contract with zod schemas, the single source of the API's shape                                                                                                                                                                                                                                                                            |
-| `packages/db`       | schema, migrations, database roles, seed, verification, the scripts that grant the admin role and take it away                                                                                                                                                                                                                                      |
-| `packages/i18n`     | locales, detection, formatters and the shared catalog                                                                                                                                                                                                                                                                                               |
-| `packages/theme`    | the look of the three frontends: fonts, the tokens of both themes, radii, shadows, the index card ([0172](adr/0172-keep-the-look-of-the-three-frontends-in-one-theme-package.md))                                                                                                                                                                   |
-| Supabase            | a hosted project per environment, in the EU, on the Free plan until production needs Pro: Postgres and Supabase Auth only, the Data API off ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md))                                                                                                            |
-| S3 bucket           | the uploaded files, one private bucket per environment, in the EU and encrypted at rest; the API holds its key, which opens it alone ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)), and so does the seed, on `local` and `dev`, for its demo files ([0045](adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md)) |
-| imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at a URL the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                          |
+| Part                | Role                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api`          | NestJS, Drizzle ([0005](adr/0005-build-the-api-with-nestjs-and-drizzle.md)), oRPC ([0006](adr/0006-define-the-api-in-an-orpc-contract.md)): the only backend, and the only holder of a Supabase URL or key                                                                                                                                                           |
+| `apps/panel`        | the organizers' SPA, desktop-first; later also the scanner under `/scanner`                                                                                                                                                                                                                                                                                          |
+| `apps/portal`       | the attendees' SPA, mobile-first: home page with the list of editions, account, convention and edition pages; a server beside it answers the document of each page with that page's head ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md))                                                                                              |
+| `apps/admin`        | the admins' SPA: the conventions with their suspension and deletion, the statistics of the platform, the reset of an account's two-factor authentication, the reports of profiles and their takedown, the log ([0029](adr/0029-ship-four-web-applications.md))                                                                                                       |
+| `packages/contract` | the oRPC contract with zod schemas, the single source of the API's shape                                                                                                                                                                                                                                                                                             |
+| `packages/db`       | schema, migrations, database roles, seed, verification, the scripts that grant the admin role and take it away                                                                                                                                                                                                                                                       |
+| `packages/i18n`     | locales, detection, formatters and the shared catalog                                                                                                                                                                                                                                                                                                                |
+| `packages/theme`    | the look of the three frontends: fonts, the tokens of both themes, radii, shadows, the index card ([0172](adr/0172-keep-the-look-of-the-three-frontends-in-one-theme-package.md))                                                                                                                                                                                    |
+| Supabase            | a hosted project per environment, in the EU, on the Free plan until production needs Pro: Postgres and Supabase Auth only, the Data API off ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)) and PostgREST pointed at an empty schema ([0203](adr/0203-point-postgrest-at-an-empty-schema-while-the-data-api-is-off.md)) |
+| S3 bucket           | the uploaded files, one private bucket per environment, in the EU and encrypted at rest; the API holds its key, which opens it alone ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)), and so does the seed, on `local` and `dev`, for its demo files ([0045](adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md))                  |
+| imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at a URL the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                                           |
 
 - The packages have no build step; only the translation catalogs compile.
 - **The BFF boundary**
@@ -83,17 +83,18 @@ Row-level multitenancy under RLS, not only a `where` in code
 `tenant_id` (never only an `edition_id`), a composite foreign key to its parent's `(id, tenant_id)`
 and an index starting with `tenant_id`.
 
-| Role                                    | May                                                                                                                               | Used by                                                                                                                               |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `postgres`                              | owns the OPOS tables; `BYPASSRLS`, not a superuser                                                                                | migrations, `db:*` scripts, the seed, the backup; never the running API                                                               |
-| `opos_app`                              | `select`; `insert`, `delete` and per-column `update` only where the API writes; bypasses nothing, owns nothing, member of no role | the API                                                                                                                               |
-| `opos_app_global`                       | `BYPASSRLS`; `select` on the columns the cross-tenant queries read, nothing else                                                  | `GlobalDbService` alone                                                                                                               |
-| `opos_admin`                            | `BYPASSRLS`; only what the admin routes read and write, its reads by column                                                       | `AdminDbService` and `AdminProfilesDb` alone ([0030](adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md)) |
-| `anon`, `authenticated`, `service_role` | nothing in `public`                                                                                                               | nobody                                                                                                                                |
+| Role                                    | May                                                                                                                               | Used by                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `postgres`                              | owns the OPOS tables; `BYPASSRLS`, not a superuser                                                                                | migrations, `db:*` scripts, the seed, the backup; never the running API                                                                                    |
+| `opos_app`                              | `select`; `insert`, `delete` and per-column `update` only where the API writes; bypasses nothing, owns nothing, member of no role | the API                                                                                                                                                    |
+| `opos_app_global`                       | `BYPASSRLS`; `select` on the columns the cross-tenant queries read, nothing else                                                  | `GlobalDbService` alone                                                                                                                                    |
+| `opos_admin`                            | `BYPASSRLS`; only what the admin routes read and write, its reads by column                                                       | `AdminDbService`, `AdminProfilesDb` and `AdminStatisticsDb` alone ([0030](adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md)) |
+| `anon`, `authenticated`, `service_role` | nothing in `public`                                                                                                               | nobody                                                                                                                                                     |
 
 `pnpm db:roles` ([roles.ts](../packages/db/src/roles.ts)) sets the runtime roles up with their
-timeouts and strips Supabase's default grants; it runs on every new database, after a change to it
-and after every restore.
+timeouts, strips Supabase's default grants and points PostgREST at an empty schema
+([0203](adr/0203-point-postgrest-at-an-empty-schema-while-the-data-api-is-off.md)); it runs on
+every new database, after a change to it, in every release and after every restore.
 
 - **Policy.** A covered table has RLS enabled and forced, and one permissive policy
   `tenant_isolation` with `USING` and `WITH CHECK` both
@@ -120,8 +121,9 @@ and after every restore.
   its identifier or its email address
   ([0071](adr/0071-let-anyone-read-the-profile-an-account-published.md)); or behind
   `@RequireAdmin`, as a tenant's head, as an account an entry of the log names, as an account
-  whose profile was reported or taken down, or by its email address for a new tenant's first
-  head, for a reset of two-factor authentication and for its profile.
+  whose profile was reported or taken down, by its email address for a new tenant's first
+  head, for a reset of two-factor authentication and for its profile, or counted with every other
+  for the statistics of the platform, which answer numbers alone.
   `opos_app` never sets the identifier of a profile's page or what a takedown sets, and reads
   nothing a report says; an avatar is a row added and removed, never changed. A change of a
   profile, of its avatar or of its reports holds the profile's row first, as a takedown does, so
@@ -147,6 +149,7 @@ and after every restore.
 | a payment attempt by its identifier     | a provider's notification, by its URL or, from a provider that notifies one address an account, by its body; or the URL of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                       |
 | the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                                                                                                                                                                                                                                                                          |
 | the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                                                                                                                                                                                                                                                                        |
+| the invitations expired for long        | the API's own job; identifiers alone, of tenants not suspended, never the email address invited ([0202](adr/0202-keep-a-pending-invitation-in-the-database.md))                                                                                                                                                                                                                                                       |
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
 | a scanner by a hash                     | the pairing code or the token the caller sent, by its hash; it answers the scanner and its tenant alone, and the device is judged in that tenant's transaction                                                                                                                                                                                                                                                        |
 | an order link by a hash                 | the token the caller sent, by its hash; it answers the link's tenant alone, and the link and its order are read in that tenant's transaction                                                                                                                                                                                                                                                                          |
@@ -178,11 +181,16 @@ that supersedes 0112. A process runs four of these reads at once, two of one cli
 since one page may read many rows on the pool every tenant's public pages share.
 
 **The admin routes** read and write across tenants on `opos_admin`, only in
-[AdminDbService](../apps/api/src/modules/admin/admin-db.service.ts) and in
-[AdminProfilesDb](../apps/api/src/modules/admin/admin-profiles.db.ts), which takes its connection
-from it, and only behind `@RequireAdmin`: their bound is the admin role of the session's account.
-They never open a tenant transaction, read nothing of a tenant's team but its heads and nothing
-of its editions or programme, and write each change with its entry of the log in one transaction.
+[AdminDbService](../apps/api/src/modules/admin/admin-db.service.ts), and in
+[AdminProfilesDb](../apps/api/src/modules/admin/admin-profiles.db.ts) and
+[AdminStatisticsDb](../apps/api/src/modules/admin/admin-statistics.db.ts), which take their
+connection from it, and only behind `@RequireAdmin`: their bound is the admin role of the session's
+account. They never open a tenant transaction, read nothing of a tenant's team but its heads and
+nothing of its programme, and write each change with its entry of the log in one transaction. Of a
+tenant's editions they read when each takes place, whether it is published and whether its shop is
+open, and of its files the size, never a name of either; of its orders, prices and payments
+nothing, not even a total
+([0204](adr/0204-let-the-admin-count-editions-shops-and-files-across-tenants-and-never-orders.md)).
 Of a profile they read what it shows, its state and its reports, and write a takedown, a
 restoring, a closed report and a cleared name, never what a profile says
 ([0074](adr/0074-take-a-profile-down-with-a-reason-and-change-nothing-it-says.md)). What the role
@@ -264,7 +272,11 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   is a write route, except `DELETE /me`, which lowers only the account's own; reads neither queue
   nor lock.
 - Anti-escalation is set in PRODUCT.md and enforced by the API on locked memberships. An invitation
-  stands only while its sender could still send it.
+  stands only while its sender could still send it. Its link carries the tenant and its identifier
+  alone, and what it grants is read from its row, which is never updated: sent again, it is a new
+  row ([0202](adr/0202-keep-a-pending-invitation-in-the-database.md)). Whatever locks both locks the
+  sender's membership before the invitation, and a new membership is added after the invitation of
+  its address is deleted.
 
 ## Sessions and sign-in
 
@@ -283,6 +295,14 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   of the portal starts to call it, never before; `apps/api/src/common/http/portal-origin.test.ts`
   names every marked route, and `apps/portal/src/app/api-routes.test.ts` refuses a call of the
   portal to a route without the mark.
+- **The tunnel to the error tracker**, `POST /errors/{app}`, is the one route outside the contract
+  each application's origin reaches, its own path alone: the portal `/errors/portal`, the panel
+  `/errors/panel`, the admin application `/errors/admin`. It is answered before the rules above
+  and below, none of which it needs: it reads no cookie and no `Authorization`, so it acts as no
+  one, answers `403` to a request whose `Origin` is missing or is not the application's own, takes
+  the SDK's `text/plain` envelope up to 200 KiB, forwards only the events that are JSON objects,
+  scrubbed, and answers the browser nothing of what the tracker said
+  ([0194](adr/0194-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
 - Only the API calls Supabase Auth, with the secret key and the visitor's IP address in
   `Sb-Forwarded-For`; a refusal reaches the browser as a code `auth.<error_code>`, never as its
   text. Its emails go through a signed hook to the API, which renders them.
@@ -426,7 +446,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   holds an expiry back, which two processes may each ask while the order's lock lets one take
   the payment; the reminders before an edition every five minutes, each queued
   under a lock of its edition's shop row, so a second process finds it gone out; the removal of
-  the profile reports closed twelve months before, daily, which two processes do once. A job finds its
+  the profile reports closed twelve months before and of the invitations expired thirty days
+  before, both daily, which two processes do once. A job finds its
   rows across tenants by identifiers alone, passes a suspended tenant's by, and acts on each in
   its own tenant's transaction.
 - Every route has a default rate limit per account, or per IP address without a session; a route open
@@ -442,10 +463,17 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   routes a scanner calls under its token skip the default limit, which the scanners and the
   visitors behind one IP address would share. So do the routes that take a payment provider's notifications, which a
   provider sends for every convention from a few IP addresses: they count against the
-  client IP address under a limit of their own. The counters live in the memory of each API process.
+  client IP address under a limit of their own, and so does the frontends' tunnel to the error
+  tracker. The counters live in the memory of each API process.
 - A log line written on purpose names no token, password or email address; an unexpected error is
   logged whole, never sent in the body. A warning about an error a request ended with names the
   request's method and path, never its query.
+- **An unexpected error also goes to the error tracker** under its method and path, with its stack
+  and the commit of the release, and nothing else of the request: no body, cookie, header, query or
+  user. Every event passes one scrubber, `scrubEvent`, which also takes email addresses, tokens and
+  secrets, the query of an address and the values of a failed or refused query out of its text, caps
+  the length of every string it reads, and the SDK runs no instrumentation beside it
+  ([0193](adr/0193-track-errors-with-bugsink-in-the-cluster.md)).
 - A token that opens anything travels after the `#` of a link, in a header or in the body of a
   request, never in a path or a query, which production's ingress keeps in its access log. A page
   reads its token from after the `#` alone, and drops it from the address once it no longer needs
@@ -463,7 +491,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 | `403`  | insufficient permission; anti-escalation, `Origin` and a suspended tenant have their own                                                    | `permission.denied`                                          |
 | `404`  | absent or of another tenant                                                                                                                 | `request.not-found`                                          |
 | `409`  | an invariant or unique constraint, by constraint name; an owner's files over its limit                                                      | always specific                                              |
-| `410`  | an invitation expired or revoked                                                                                                            | `invitation.expired`, `invitation.revoked`                   |
+| `410`  | an invitation expired, or one its sender may no longer send, withdrawn, sent again or cleared                                               | `invitation.expired`, `invitation.revoked`                   |
 | `413`  | a file over its kind's limit, or an image over 50 megapixels                                                                                | `file.too-large`                                             |
 | `415`  | a body that is not JSON, or a compressed body                                                                                               | `request.invalid`                                            |
 | `422`  | a file whose content is not what its type says, or not of its kind's types; credentials a payment provider refuses                          | `file.type-refused`, `provider.credentials-refused`          |
@@ -600,6 +628,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   origin a page asks with no consent is `tiles.openfreemap.org`, for the tiles of the maps of the
   portal and the panel, which their Content-Security-Policy admits and the admin application's
   does not ([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)).
+- An error is no tracker: a production build of each application reports what nothing caught and
+  what a screen threw, which the root route's error view shows in the page's place, to the API's
+  tunnel alone, never to the tracker's address, with no trail of what came before, no page address
+  and nothing of the account ([0194](adr/0194-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
+  The build writes a debug ID into each bundle and its source map and sends nothing to Sentry; no
+  application serves a map, which reaches the tracker from inside the cluster
+  ([0196](adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md)).
 
 ## Localization
 
@@ -612,6 +647,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   ([0092](adr/0092-show-polish-until-a-language-is-chosen.md)).
 - Every user-facing string sits in a macro, plurals in `plural`, its `pl` translation in the same
   commit; `pnpm i18n:check` fails on drift or a missing one.
+- The legal documents of OPOS, the platform's terms and the privacy policy, are the exception: each
+  is one Markdown file in Polish, which binds, shown whole in every interface language under a
+  summary in plain language, which binds nothing and sits in macros like any other screen
+  ([0201](adr/0201-bind-the-legal-documents-in-polish-under-a-summary-in-plain-language.md)).
 - Every [glossary](PRODUCT.md#3-glossary) term has one rendering per locale:
   [glossary.ts](../packages/i18n/src/glossary.ts) declares it with the context `glossary`, the `pl`
   catalog of `packages/i18n` holds its Polish rendering, and every message reuses it. A new term
@@ -664,17 +703,29 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   never exposed: an operator reaches it through an SSH tunnel through the server, which the
   `deploy:*` and `tool:*` commands open
   ([0158](adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)). Production runs in a Kapsule cluster of its own: two nodes behind a load
-  balancer and two replicas of every service, one on each node, so a node lost leaves every host
-  answering. It never shares a server with Dev
+  balancer and two replicas of every service but the error tracker, one on each node, so a node
+  lost leaves every host answering. It never shares a server with Dev
   ([0119](adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)).
 - Production is watched from outside its provider: Gatus in Dev's cluster probes its hosts and
   takes a heartbeat that production's Cockpit pushes about every two minutes, and production's
   Cockpit probes Gatus back, as a warning, since Dev has no availability promise
   ([0192](adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md)).
+- Each environment runs its own error tracker, Bugsink, in its cluster: one pod, with its database
+  on a volume of its own that has no backup, keeping events, the issues left without one and the
+  source maps 14 days. No host routes to it; the API, which sends its own errors and forwards the
+  frontends', and the Job that uploads the frontends' source maps alone reach it, and an operator
+  opens it through the cluster's API. It sets itself up at every start from Secret Manager, with
+  one account, the operators', and no other; its alerts reach the operators by mail and, in
+  production, in their Discord channel
+  ([0193](adr/0193-track-errors-with-bugsink-in-the-cluster.md)).
 - Dev's domains sit in a zone delegated from `opos.land`: no credential that changes Dev's
   records reaches production's. Production's OpenTofu writes the records of `opos.land` at
-  Cloudflare, DNS only, the delegation of `dev` among them
+  Cloudflare, none of them proxied, the delegation of `dev` among them
   ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)).
+  Every address of `opos.land` reaches the operators: Cloudflare's Email Routing hands its mail to
+  a Worker that forwards it to each of their addresses, which a secret holds and the repository
+  never names
+  ([0198](adr/0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md)).
 - Every name under `opos.land`, Dev's included, serves https alone with a valid certificate: every
   host answers with HSTS that includes the subdomains. Production's ingress controller writes the
   security headers of every host over the workloads', and the frontends send the same on Dev
@@ -711,7 +762,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   steps and rolls the release out
   ([0159](adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)). Started
   by hand, the `release-dev` workflow releases the head of `develop` the same way, once CI's checks
-  of its push passed, and no other commit. Once the checks of a push to `main` passed and a reviewer of the
+  of its push passed, and no other commit. Argo CD does not try again a commit whose sync failed: a
+  release started by hand names its run in the application it writes, so Argo CD syncs that commit
+  again once what refused it is fixed. Once the checks of a push to `main` passed and a reviewer of the
   GitHub environment `production` approved, CI builds every image of the commit, pushes it to
   production's registry and writes the commit into `release/production`. Argo CD then dumps the
   database, runs the database steps and rolls the release out. A migration keeps the release still
@@ -786,7 +839,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   [deps-licenses.mjs](../scripts/deps-licenses.mjs), so none asks more of OPOS than its own licence
   allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `static` job and
   in lefthook `pre-commit` when the lockfile is staged, and a licence enters the list only through a
-  decision record ([0088](adr/0088-allow-dependencies-only-under-listed-licences.md)).
+  decision record ([0088](adr/0088-allow-dependencies-only-under-listed-licences.md)). Beside the
+  permissive ones it holds FSL-1.1-Apache-2.0, which forbids only a use competing with its
+  licensor's product ([0195](adr/0195-allow-dependencies-under-fsl-1-1-apache-2-0.md)).
 - Dependabot ([dependabot.yml](../.github/dependabot.yml)) proposes the updates of the npm
   dependencies, the actions, the compose images and the OpenTofu providers weekly to `develop`, each
   ecosystem waiting the same 7 days as `minimumReleaseAge`; a group gathers only packages that move

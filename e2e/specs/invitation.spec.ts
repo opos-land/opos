@@ -83,6 +83,70 @@ test.describe('organizer invitation to an address without an account', () => {
     await expect(page.getByRole('menuitem')).toHaveText([spring.name])
     await expect(page.getByText('Autumn edition')).toHaveCount(0)
     expect((await passwordGrant(invitee, INVITEE_PASSWORD)).status).toBe(200)
+
+    // Accepted, the invitation is on the head's list no more.
+    const left = await callApi('/tenants/current/invitations', {
+      token: await accessToken(head.email, head.password),
+      tenantSlug: tenant.slug,
+    })
+    expect(left).toMatchObject({ status: 200, body: [] })
+  })
+
+  test('the head sees who was invited, sends the invitation again and withdraws it', async ({
+    page,
+    accounts,
+    tenants,
+  }) => {
+    const head = await accounts.create()
+    const tenant = await tenants.create({ headEmail: head.email })
+    const spring = await tenants.addEdition(tenant.id, { name: 'Spring edition' })
+    const invitee = accounts.freshEmail('invitee')
+    const team = panelUrl(`/${tenant.slug}/settings/team`)
+
+    await signInToPanel(page, head.email, head.password)
+    await page.goto(`${team}/invite`)
+    const invite = page.getByRole('region', { name: 'Invitation' })
+    await invite.getByLabel('Email').fill(invitee)
+    await invite.getByLabel('Tickets in Spring edition').selectOption('write')
+    await invite.getByRole('button', { name: 'Invite' }).click()
+    await expect(
+      notification(page, 'success', `An invitation has gone to ${invitee}.`),
+    ).toBeVisible()
+    const first = invitationLinkIn(await waitForMail(invitee))
+
+    await page.goto(panelUrl(`/${tenant.slug}/editions/${spring.slug}/access`))
+    await expect(
+      page.getByRole('region', { name: 'Invited' }).getByRole('row', { name: invitee }),
+    ).toContainText('Write')
+
+    await page.goto(team)
+    const row = page
+      .getByRole('region', { name: 'Invitations' })
+      .getByRole('row', { name: invitee })
+    await row.getByRole('button', { name: 'Send again' }).click()
+    await expect(
+      notification(page, 'success', `The invitation has gone to ${invitee} again.`),
+    ).toBeVisible()
+    const second = invitationLinkIn(await waitForMail(invitee, 2))
+    expect(second).not.toBe(first)
+
+    await row.getByRole('button', { name: 'Withdraw' }).click()
+    await page
+      .getByRole('alertdialog', { name: `Withdraw the invitation for ${invitee}?` })
+      .getByRole('button', { name: 'Withdraw' })
+      .click()
+    await expect(
+      notification(page, 'success', `The invitation for ${invitee} is withdrawn.`),
+    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Invitations' })).toHaveCount(0)
+
+    // Neither link works for the invitee any more.
+    await signOutOfPanel(page, head.email)
+    for (const link of [first, second]) {
+      await page.goto('about:blank')
+      await page.goto(link)
+      await expect(page.getByText('This invitation is no longer valid.')).toBeVisible()
+    }
   })
 
   test('a password someone set on the unconfirmed address before does not survive', async ({

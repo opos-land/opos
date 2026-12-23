@@ -66,6 +66,7 @@ export function AdminNavigation() {
       label: t`Conventions`,
       current: pathname === '/' || pathname.startsWith('/conventions/'),
     },
+    { to: '/statistics', label: t`Statistics`, current: pathname === '/statistics' },
     {
       to: '/two-factor-reset',
       label: t`Two-factor reset`,

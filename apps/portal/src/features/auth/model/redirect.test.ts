@@ -18,6 +18,9 @@ describe('safeRedirect', () => {
     '/.//evil.test',
     '/..//evil.test',
     '/%2e//evil.test',
+    // No address at all: the browser cannot read it.
+    '//[',
+    '///[',
     'account',
   ])('sends %j to the account page', (value) => {
     expect(safeRedirect(value)).toBe('/account')

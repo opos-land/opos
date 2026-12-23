@@ -26,6 +26,10 @@ on:
         description: Whether to build and push the commit's images; a rollback reuses those of its release
         type: boolean
         default: true
+      attempt:
+        description: The run and its attempt of a release started by hand, which makes Argo CD try a commit it failed to sync again; empty for ci's
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -99,8 +103,8 @@ jobs:
         run: |
           # The API's and the database's images are the same for every environment; the frontends
           # bake the environment's API address into their bundles, the panel the portal's URL it
-          # links and the portal the panel's. No cache: a release builds its images from the commit
-          # alone
+          # links and the portal the panel's, and the commit their errors are filed under. No cache:
+          # a release builds its images from the commit alone
           push() {
             local image=$1
             shift
@@ -111,18 +115,27 @@ jobs:
           push opos-api --target api
           push opos-tools --target tools
           push opos-backup --target backup
-          for app in portal panel admin; do
+          for app in panel admin portal; do
             push "opos-$app" --target web --build-arg APP="$app" --build-arg VITE_API_URL="$API_URL" \
-              --build-arg VITE_PORTAL_URL="$PORTAL_URL" --build-arg VITE_PANEL_URL="$PANEL_URL"
+              --build-arg VITE_PORTAL_URL="$PORTAL_URL" --build-arg VITE_PANEL_URL="$PANEL_URL" \
+              --build-arg VITE_COMMIT="$COMMIT"
           done
-          push opos-portal-head --target head --build-arg APP=portal --build-arg VITE_API_URL="$API_URL" \
-            --build-arg VITE_PANEL_URL="$PANEL_URL"
+          # The head serves the portal's document, which names the bundles of the portal's image: it
+          # is cut from that image, the one this job just made, and builds nothing of its own. It
+          # follows the portal at once, so that no other image's failure parts the two
+          push opos-portal-head --target head --pull=false \
+            --build-context portal-image="docker-image://$REGISTRY/opos-portal:$COMMIT"
+          # Sentry's command-line tool, which uploads the maps the frontends' images hold
+          push opos-sourcemaps --target sourcemaps
 
       - name: find the images of an earlier commit
         if: env.SKIP != 'true' && !inputs.build
         shell: bash
         run: |
-          for image in opos-api opos-tools opos-backup opos-portal opos-panel opos-admin opos-portal-head; do
+          # The images the commit's own manifests run, which release-pin.mjs pins: an earlier commit
+          # may run fewer than this workflow knows, such as one from before the error tracker
+          images=$(grep -hoE '^ +image: opos-[a-z-]+$' infra/k8s/base/*.yaml | sed 's/^ *image: //' | sort -u)
+          for image in $images; do
             if ! docker manifest inspect "$REGISTRY/$image:$COMMIT" >/dev/null; then
               echo "::error::$COMMIT has no image $image in the registry: release it with build"
               exit 1
@@ -150,8 +163,13 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           RELEASE_BRANCH: ${{ vars.RELEASE_BRANCH }}
           RELEASE_PATH: ${{ vars.RELEASE_PATH }}
+          ATTEMPT: ${{ inputs.attempt }}
         run: |
-          ENVIRONMENT=production node scripts/release-pin.mjs > "$RUNNER_TEMP/application.yaml"
+          ENVIRONMENT=production node scripts/release-pin.mjs > "$RUNNER_TEMP/generated.yaml"
+          # A rollback's generator is its commit's, which may predate the mark of a release by
+          # hand: the copy of the script at the head of main, which runs this release, marks it
+          git show "$GITHUB_SHA:scripts/release-pin.mjs" > "$RUNNER_TEMP/release-pin.mjs"
+          node "$RUNNER_TEMP/release-pin.mjs" mark < "$RUNNER_TEMP/generated.yaml" > "$RUNNER_TEMP/application.yaml"
           # git pushes through gh, which reads the App's token from GH_TOKEN; the commit is the
           # App's bot user's
           gh auth setup-git
@@ -166,6 +184,12 @@ jobs:
             git switch --quiet --orphan release
           fi
           mkdir -p "$RELEASE_PATH"
+          # ci's release of the commit the branch already names leaves it, so that it never takes
+          # back the mark of a release by hand that Argo CD may not have synced yet
+          if [ -z "$ATTEMPT" ] && grep -qxF "    targetRevision: $COMMIT" "$RELEASE_PATH/application.yaml" 2>/dev/null; then
+            echo "::notice::release/production already names $COMMIT"
+            exit 0
+          fi
           cp "$RUNNER_TEMP/application.yaml" "$RELEASE_PATH/application.yaml"
           git add "$RELEASE_PATH/application.yaml"
           if git diff --cached --quiet; then

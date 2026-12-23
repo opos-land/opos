@@ -4,6 +4,7 @@ import { type Member } from '@opos/contract'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { IrreversibleAction } from '../../../shared/ui'
 import { membershipsKey, useCurrentTenant } from '../../tenants'
+import { invitationsKey } from '../api/invitations'
 import { membersKey, removeMemberOptions } from '../api/members'
 import { memberName } from '../model/member'
 
@@ -21,12 +22,14 @@ export function RemoveMember({ member, onRemoved }: { member: Member; onRemoved:
       onRemoved()
       await queryClient.invalidateQueries({ queryKey: membersKey(api) })
       await queryClient.invalidateQueries({ queryKey: membershipsKey() })
+      await queryClient.invalidateQueries({ queryKey: invitationsKey(api) })
     },
   })
 
   const consequence = (
     <Trans>
-      {name} loses access to the convention at once. Coming back takes a new invitation.
+      {name} loses access to the convention at once. Coming back takes a new invitation. The
+      invitations they sent that nobody has accepted yet stop working.
     </Trans>
   )
   return (

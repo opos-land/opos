@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { describe, it } from 'node:test'
 import { parse } from 'yaml'
-import { main, opener } from './tool-argo.mjs'
+import { main } from './tool-argo.mjs'
 
 const CLUSTER_ID = '7c299572-981c-46b6-92d4-84ff185e8ebf'
 const KUBECONFIG = 'apiVersion: v1\nkind: Config\n'
@@ -328,15 +328,8 @@ describe('main', () => {
     assert.equal(code, 1)
   })
 
-  it('opens the browser with open on macOS, and Windows’ own under WSL and on Windows', async () => {
+  it('opens Windows’ browser under WSL', async () => {
     const url = 'http://localhost:8080'
-    assert.deepEqual(opener(url, { env: {}, platform: 'darwin' }), ['open', [url]])
-    assert.deepEqual(opener(url, { env: {}, platform: 'linux' }), ['xdg-open', [url]])
-    assert.deepEqual(opener(url, { env: {}, platform: 'win32' }), ['explorer.exe', [url]])
-    assert.deepEqual(opener(url, { env: { WSL_DISTRO_NAME: 'Ubuntu' }, platform: 'linux' }), [
-      'explorer.exe',
-      [url],
-    ])
     const { opened } = await argo(['production'], { env: { WSL_DISTRO_NAME: 'Ubuntu' } })
     assert.deepEqual(opened, [['explorer.exe', url]])
   })

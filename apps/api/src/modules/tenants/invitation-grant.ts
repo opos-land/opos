@@ -28,21 +28,7 @@ export function grantOf(body: InviteMember): InvitationGrant {
   }
 }
 
-/** The claims of the token that carries `grant` to `email`, sent by `invitedBy`. */
-export const claimsOf = (
-  { tenantId, email, invitedBy }: Pick<InvitationClaims, 'tenantId' | 'email' | 'invitedBy'>,
-  { role, settingsAccess, brandingAccess, shopConfigAccess, expiresAt, editions }: InvitationGrant,
-): InvitationClaims => ({
-  tenantId,
-  email,
-  role,
-  tenantPermissions: { settingsAccess, brandingAccess, shopConfigAccess },
-  editionPermissions: editions,
-  expiresAt: expiresAt?.toISOString() ?? null,
-  invitedBy,
-})
-
-/** The grant a verified token carries, the reverse of claimsOf. */
+/** The grant a token sent before invitations were kept carries. */
 export const grantFromClaims = ({
   role,
   tenantPermissions,

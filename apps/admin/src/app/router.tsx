@@ -10,9 +10,11 @@ import {
   ProfileReportsPage,
   TakenDownProfilesPage,
 } from '../features/profiles'
+import { StatisticsPage } from '../features/statistics'
 import { AccountTheme } from '../features/theme'
 import { useSession } from '../shared/lib/session'
 import { NotFoundView } from '../shared/ui'
+import { RouteError } from './route-error'
 
 /**
  * The screens behind sign-in. The frame, with its sign-out, is there for every signed-in account;
@@ -50,6 +52,7 @@ function Root() {
 export const router = createBrowserRouter([
   {
     element: <Root />,
+    errorElement: <RouteError />,
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/auth/mfa', element: <MfaPage /> },
@@ -59,6 +62,7 @@ export const router = createBrowserRouter([
           { path: '/', element: <ConventionsPage /> },
           { path: '/conventions/new', element: <NewConventionPage /> },
           { path: '/conventions/:conventionId', element: <ConventionPage /> },
+          { path: '/statistics', element: <StatisticsPage /> },
           { path: '/two-factor-reset', element: <TwoFactorResetPage /> },
           { path: '/profile-reports', element: <ProfileReportsPage /> },
           { path: '/profile-reports/:reportId', element: <ProfileReportPage /> },

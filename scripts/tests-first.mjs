@@ -90,6 +90,8 @@ const areas = [
   packageArea('theme', 'packages/theme'),
   packageArea('scripts', 'scripts'),
   packageArea('claude', '.claude'),
+  // The deployment's own code, such as the Worker that forwards the zone's mail.
+  packageArea('infra', 'infra'),
   // Code anywhere else waits for an area of its own, here and in AGENTS.md.
   { name: 'unlisted', code: [/^/], tests: [], where: 'an area of its own' },
 ]

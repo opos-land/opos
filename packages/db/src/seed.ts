@@ -27,6 +27,8 @@ import {
   editionShops,
   editionSpots,
   editionTravelOptions,
+  invitationEditions,
+  invitations,
   merchandiseItemPictures,
   merchandiseItems,
   merchandiseOptionAxes,
@@ -132,6 +134,14 @@ interface SeedMember {
       ticketsAccess?: Access
     }
   >
+}
+
+/** An organizer invited and not in the team yet (docs/specs/0034-pending-invitations.md). */
+interface SeedInvitation {
+  email: string
+  /** Sent long enough ago that its link no longer works. */
+  expired?: boolean
+  editions: NonNullable<SeedMember['editions']>
 }
 
 interface SeedItem {
@@ -415,6 +425,7 @@ interface SeedTenant {
   linkPreviewDescription?: string
   editions: SeedEdition[]
   team: SeedMember[]
+  invitations?: SeedInvitation[]
 }
 
 const DEV_PASSWORD = 'password123'
@@ -1195,6 +1206,14 @@ const TENANTS: SeedTenant[] = [
       { email: 'gate@convention-a.test', editions: { '2026': { ticketsAccess: 'write' } } },
       { email: 'multi@example.com', role: 'head' },
     ],
+    invitations: [
+      { email: 'invited@convention-a.test', editions: { '2026': { ticketsAccess: 'write' } } },
+      {
+        email: 'unanswered@convention-a.test',
+        expired: true,
+        editions: { '2026': { ticketsAccess: 'read' } },
+      },
+    ],
   },
   {
     slug: 'convention-b',
@@ -1752,6 +1771,36 @@ async function seedTenant(spec: SeedTenant) {
           .onConflictDoUpdate({
             target: [editionMemberships.tenantMembershipId, editionMemberships.editionId],
             set: editionAccess,
+          })
+      }
+    }
+
+    // Sent by the head. A run moves their time on, so one stays pending and the other expired.
+    for (const invitation of spec.invitations ?? []) {
+      const createdAt = new Date(Date.now() - (invitation.expired ? 10 * DAY : HOUR))
+      const sent = {
+        role: 'org' as const,
+        sentByMembershipId: headMembershipId!,
+        createdAt,
+        validUntil: new Date(createdAt.getTime() + 7 * DAY),
+      }
+      const [kept] = await tx
+        .insert(invitations)
+        .values({ tenantId, email: invitation.email, ...sent })
+        .onConflictDoUpdate({ target: [invitations.tenantId, invitations.email], set: sent })
+        .returning({ id: invitations.id })
+      for (const [slug, access] of Object.entries(invitation.editions)) {
+        await tx
+          .insert(invitationEditions)
+          .values({
+            tenantId,
+            invitationId: kept!.id,
+            editionId: editionIds.get(slug)!,
+            ...access,
+          })
+          .onConflictDoUpdate({
+            target: [invitationEditions.invitationId, invitationEditions.editionId],
+            set: access,
           })
       }
     }

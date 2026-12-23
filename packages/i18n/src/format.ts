@@ -25,6 +25,28 @@ export const formatMoneyShort = (amountMinor: number, currency: string, locale: 
     maximumFractionDigits: 1,
   }).format(amountMinor / 100)
 
+const SIZE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const
+
+/** The size of a file, or of many, as the language writes it, in the unit that keeps it short. */
+export function formatFileSize(bytes: number, locale: Locale) {
+  const rounded = (value: number) => Math.round(value * 10) / 10
+  let value = bytes
+  let step = 0
+  // By what is written, not by what it is: 1023.99 kB would read as 1,024 kB.
+  while (rounded(value) >= 1024 && step < SIZE_UNITS.length - 1) {
+    value /= 1024
+    step += 1
+  }
+  const unit = SIZE_UNITS[step]!
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit,
+    // A count of bytes is a word, which the language declines; the larger units are symbols.
+    unitDisplay: unit === 'byte' ? 'long' : 'short',
+    maximumFractionDigits: 1,
+  }).format(value)
+}
+
 /**
  * The amount a person typed, in minor units: digits with an optional decimal part of one or two
  * digits after a comma or a dot, spaces between the digits aside. Null for anything else, a

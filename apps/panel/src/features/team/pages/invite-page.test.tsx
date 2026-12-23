@@ -18,6 +18,7 @@ vi.mock('../../tenants', async () => {
       allowed ? children : <NoPermissionView />,
   }
 })
+vi.mock('../api/invitations', () => ({ invitationsKey: () => ['invitations'] }))
 vi.mock('../api/members', () => ({
   inviteMemberOptions: () => ({ mutationFn: vi.fn() }),
   membersKey: () => ['members'],

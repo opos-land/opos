@@ -9,7 +9,7 @@ import {
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadEnv } from '../src/config/env'
-import { invitationKey, signInvitation } from '../src/modules/tenants/invitation-token'
+import { invitationKey } from '../src/modules/tenants/invitation-token'
 import { createApp } from './app'
 import {
   createAccount,
@@ -19,6 +19,7 @@ import {
   signIn,
   testEmail,
 } from './auth'
+import { signInvitation } from './legacy-invitation'
 import {
   addDocument,
   addEdition,

@@ -23,6 +23,8 @@ replicas:
     count: 1
   - name: portal-head
     count: 1
+  - name: errors
+    count: 1
 patches:
   - target:
       kind: Ingress
@@ -75,6 +77,13 @@ patches:
       kind: ExternalSecret
       metadata:
         name: backup-files
+  # Dev has no Discord channel of its own: the error tracker's alerts go to the mail catcher alone
+  - patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      metadata:
+        name: errors-discord
   # One replica on one node: a budget that keeps one would stop the node from ever draining
   - target:
       kind: PodDisruptionBudget

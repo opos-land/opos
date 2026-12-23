@@ -8,6 +8,7 @@ import {
 import { type ApiError as ApiErrorBody, type ErrorCode } from '@opos/contract'
 import { ORPCError, ValidationError } from '@orpc/server'
 import { ApiError } from '../errors/api-error'
+import { reportError } from '../errors/error-tracking'
 
 const codeByStatus = (status: number): ErrorCode => {
   if (status === 401) return 'session.invalid'
@@ -111,6 +112,11 @@ const constraintErrors: Record<
     status: 409,
     code: 'invitation.used',
     message: 'The invitation has been accepted already',
+  },
+  invitations_tenant_email_unique: {
+    status: 409,
+    code: 'invitation.pending',
+    message: 'The address holds a pending invitation already',
   },
   tenants_at_least_one_head: {
     status: 409,
@@ -265,6 +271,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     if (response.headersSent) {
       if ((exception as { code?: unknown } | null)?.code !== 'ERR_HTTP_HEADERS_SENT') {
         this.logger.error(exception)
+        reportError(exception, routeOf(host))
       }
       if (!response.writableEnded) response.destroy()
       return
@@ -277,7 +284,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
       if (ended) warn(`A transaction gave way to another: ${ended}`)
       else if (exception instanceof ApiError && exception.expected) {
         warn(exception.logLine)
-      } else this.logger.error(exception)
+      } else {
+        // An error nobody foresaw: logged whole, and sent to the error tracker, scrubbed.
+        this.logger.error(exception)
+        reportError(exception, routeOf(host))
+      }
     } else if (exception instanceof ApiError && exception.flags.reason) {
       // A refusal whose reason the client is not told, such as what a payment provider answered.
       warn(exception.logLine)

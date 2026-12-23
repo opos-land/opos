@@ -60,7 +60,10 @@ the way it is, lives beside the documents
 **Meeting decisions take precedence** over the documents, this file and the configuration. When the
 user brings a meeting note, carry each decision into what it affects, as the target state; where the
 note is ambiguous or contradicts itself, ask before writing. The note itself never enters the
-repository, and personal names only in [CONTRIBUTORS.md](CONTRIBUTORS.md): roles instead.
+repository, and personal names only in [CONTRIBUTORS.md](CONTRIBUTORS.md): roles instead. The one
+exception is the business that runs OPOS, which the privacy policy and the terms name from
+[operator.ts](apps/portal/src/features/landing/operator.ts)
+([0199](docs/adr/0199-name-the-business-that-runs-opos-in-its-privacy-policy.md)).
 
 **Business rules come from the domain owner.** Each module's rules are set by its domain owner
 ([PRODUCT.md 7](docs/PRODUCT.md#7-modules)). A module still waiting for its owner — today reviews
@@ -77,8 +80,10 @@ covers is asked of its owner, not invented.
   including `lefthook.yml`, compose files, SQL migrations and `.env.example`), identifiers, route
   paths, source messages, branches and commits. The only Polish in the repository is the `pl`
   translation catalog, the demo data of the seed, its identifiers aside
-  ([0080](docs/adr/0080-write-the-seeds-demo-data-in-polish.md)), and the renderings a brief
-  quotes. No emoji.
+  ([0080](docs/adr/0080-write-the-seeds-demo-data-in-polish.md)), the legal documents of the
+  portal and the tests that quote them
+  ([0201](docs/adr/0201-bind-the-legal-documents-in-polish-under-a-summary-in-plain-language.md)),
+  and the renderings a brief quotes. No emoji.
 - The documents and the specs state the target state only: no change history, no alternatives, no
   "why" chapters; those belong in a decision record. A short operational instruction is fine.
 - Tables where the content has structure, spaced into aligned columns: every cell padded to its
@@ -147,6 +152,12 @@ it tells ([0153](docs/adr/0153-keep-issues-about-unfixed-weaknesses-in-a-private
 A public issue, commit, PR or document may link an internal issue but never restates it. An issue
 filed in the wrong place is transferred, not copied; once its weakness is fixed and released, the
 fix's PR may say what it closed.
+
+A weakness in the code an open PR adds or changes is not an issue: it is a review comment on the
+lines it is about, and the PR merges only once its branch fixes it or the team accepts the risk,
+which then becomes an internal issue. An internal issue is for a weakness in code merged into
+`develop` or `main`, or in an environment's infrastructure, even when a PR's review finds it
+([0197](docs/adr/0197-report-a-weakness-of-unmerged-code-on-its-pull-request.md)).
 
 Someone outside the organisation reports a vulnerability privately, through the channels
 [SECURITY.md](SECURITY.md) names: its reporter is answered there, and its work goes into an
@@ -220,7 +231,7 @@ once — break the code on purpose once to see the test catch it.
 | `rbac`                                             | `apps/api/src/common/{permissions,als,guards,database,decorators}/`, `apps/api/src/modules/` but `mail/` and `health/`, `apps/api/src/app.module.ts`, `packages/contract/src/*.ts` but `errors.ts` and `index.ts` | `apps/api/test/*.test.ts`, `apps/api/src/**/*.test.ts`                   |
 | `api`, `panel`, `portal`, `admin`                  | the rest of `apps/<name>/`                                                                                                                                                                                        | a `*.test.*` anywhere in the same application                            |
 | `db`, `contract`, `i18n`, `eslint-config`, `theme` | the rest of `packages/<name>/`                                                                                                                                                                                    | a `*.test.*` anywhere in the same package                                |
-| `scripts`, `claude`                                | `scripts/`, `.claude/`                                                                                                                                                                                            | a `*.test.*` in the same directory tree, run by `pnpm test:scripts`      |
+| `scripts`, `claude`, `infra`                       | `scripts/`, `.claude/`, the JavaScript of `infra/`                                                                                                                                                                | a `*.test.*` in the same directory tree, run by `pnpm test:scripts`      |
 | `unlisted`                                         | code anywhere else                                                                                                                                                                                                | none: a new directory of code gets its area here and in the script first |
 
 Code is a script or SQL file. Tests and what serves them (`test/` helpers, `fixtures/`, the `e2e`
@@ -246,8 +257,8 @@ rules of a migration as context after it is edited.
 the portal and the admin application the working tree changed before the agent stops, and hands
 what ESLint refuses back to it. The permissions in
 [.claude/settings.json](.claude/settings.json) deny reading the real `.env` files and the Supabase
-signing keys (the `.env.example` templates stay readable), running `deploy:secret:get` and
-`tool:argo`, which print a secret, and the Supabase MCP server, which would reach the shared Dev
+signing keys (the `.env.example` templates stay readable), running `deploy:secret:get`,
+`tool:argo` and `tool:errors`, which print a secret, and the Supabase MCP server, which would reach the shared Dev
 and production; they ask the user before an edit of the
 settings, `.claude/agents`, `.claude/hooks`, `scripts/tests-first.mjs`, `scripts/check-migrations.mjs`,
 `scripts/bff-boundary.mjs`, `lefthook.yml`, `.github/workflows` or `.github/rulesets`.

@@ -21,6 +21,8 @@ const covered = [
   ['editions', 'tenant_id'],
   ['edition_memberships', 'tenant_id'],
   ['accepted_invitations', 'tenant_id'],
+  ['invitations', 'tenant_id'],
+  ['invitation_editions', 'tenant_id'],
   ['program_items', 'tenant_id'],
   ['program_item_speakers', 'tenant_id'],
   ['program_item_likes', 'tenant_id'],
@@ -83,8 +85,8 @@ let b: Awaited<ReturnType<typeof createTenant>>
 
 /**
  * A tenant with a row in every covered table: its head membership, an edition, its access, an
- * accepted invitation, a programme item with a speaker and a like, an uploaded file, a logo, and
- * the setup of its shop: the seller, a provider account, the edition's shop, a document with a
+ * accepted invitation, a pending one with its access to the edition, a programme item with a speaker
+ * and a like, an uploaded file, a logo, and the setup of its shop: the seller, a provider account, the edition's shop, a document with a
  * version and a consent, and a catalog: a ticket type with a tier, a supporter price and a perk,
  * an add-on and an item it offers, the item's axis, value, variant, picture and size chart, and a
  * custom field, and an order: with a line, an answer, a consent, an account, a QR code, a payment
@@ -101,6 +103,16 @@ async function populated() {
   `
   await migrator`
     insert into accepted_invitations (tenant_id, jti) values (${tenant.id}, gen_random_uuid())
+  `
+  await migrator`
+    with sent as (
+      insert into invitations (tenant_id, email, role, sent_by_membership_id, valid_until)
+      select ${tenant.id}, 'invitee@example.test', 'org', id, '2099-01-01'
+      from tenant_memberships where tenant_id = ${tenant.id}
+      returning id
+    )
+    insert into invitation_editions (tenant_id, invitation_id, edition_id)
+    select ${tenant.id}, id, ${edition} from sent
   `
   const item = await createProgramItem(tenant.id, edition)
   await migrator`
@@ -782,6 +794,9 @@ describe('tenant isolation', () => {
     const [document] = await migrator<{ id: string }[]>`
       select id from edition_documents where tenant_id = ${a.id}
     `
+    const [invitation] = await migrator<{ id: string }[]>`
+      select id from invitations where tenant_id = ${a.id}
+    `
     // An account without a membership in a: only WITH CHECK can refuse it.
     const outsider = await createUser()
 
@@ -793,6 +808,10 @@ describe('tenant isolation', () => {
       `insert into edition_memberships (tenant_id, tenant_membership_id, edition_id)
        values ('${a.id}', '${membership!.id}', '${edition!.id}')`,
       `insert into accepted_invitations (tenant_id, jti) values ('${a.id}', gen_random_uuid())`,
+      `insert into invitations (tenant_id, email, role, sent_by_membership_id, valid_until)
+       values ('${a.id}', 'foreign@example.test', 'org', '${membership!.id}', '2099-01-01')`,
+      `insert into invitation_editions (tenant_id, invitation_id, edition_id)
+       values ('${a.id}', '${invitation!.id}', '${edition!.id}')`,
       `insert into program_items (tenant_id, edition_id, title, starts_at, ends_at)
        values ('${a.id}', '${edition!.id}', 'Foreign', '2026-06-01', '2026-06-02')`,
       `insert into program_item_speakers (tenant_id, program_item_id, account_id)
@@ -957,6 +976,43 @@ describe('runtime privileges', () => {
       `
       await sql`insert into accepted_invitations (tenant_id, jti) values (${b.id}, gen_random_uuid())`
     })
+  })
+
+  it('lets opos_app send and withdraw an invitation, and change none', async () => {
+    const edition = await createEdition(b.id)
+    await inTenant(b.id, async (sql) => {
+      const [sent] = await sql<{ id: string }[]>`
+        insert into invitations (tenant_id, email, role, sent_by_membership_id, valid_until)
+        select ${b.id}, 'withdrawn@example.test', 'org', id, '2099-01-01'
+        from tenant_memberships where tenant_id = ${b.id} and role = 'head'
+        returning id
+      `
+      await sql`
+        insert into invitation_editions (tenant_id, invitation_id, edition_id)
+        values (${b.id}, ${sent!.id}, ${edition})
+      `
+      await sql`delete from invitations where id = ${sent!.id}`
+      expect(
+        await sql`select 1 from invitation_editions where invitation_id = ${sent!.id}`,
+      ).toHaveLength(0)
+    })
+    for (const statement of [
+      `update invitations set email = email`,
+      `update invitations set sent_by_membership_id = sent_by_membership_id`,
+      `update invitation_editions set edition_id = edition_id`,
+      // An access goes with its invitation or its edition, never by itself.
+      `delete from invitation_editions`,
+    ]) {
+      await expect(
+        inTenant(b.id, (sql) => sql.unsafe(statement)),
+        statement,
+      ).rejects.toThrow(/permission denied/)
+    }
+  })
+
+  it('lets opos_app_global find an invitation to clear, and read no address', async () => {
+    await global`select id, tenant_id, valid_until from invitations limit 1`
+    await expect(global`select email from invitations limit 1`).rejects.toThrow(/permission denied/)
   })
 
   // The route deletes the edition as opos_app, which holds no delete on the rows that cascade.

@@ -2,8 +2,9 @@
 # (docs/adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md): the
 # hosts, pointing at the load balancer; the records Transactional Email needs to send from the
 # zone; a CAA record that admits Let's Encrypt alone; and the delegation of Dev's zone. DNS only:
-# Cloudflare proxies nothing. Records this unit does not name, such as the zone's own mail, stay
-# as they are, and those it writes that the zone already held it adopts (adopt.tf).
+# Cloudflare proxies nothing. The zone's inbound mail is Email Routing's (mail.tf). Records this
+# unit does not name stay as they are, and those it writes that the zone already held it adopts
+# (adopt.tf).
 
 locals {
   hosts = toset(concat([var.zone], [for label in var.host_labels : "${label}.${var.zone}"]))
@@ -23,7 +24,7 @@ locals {
   dkim_name  = endswith(trimsuffix(var.tem_dkim_name, "."), ".${var.zone}") ? trimsuffix(var.tem_dkim_name, ".") : "${var.tem_dkim_name}.${var.zone}"
   dmarc_name = endswith(trimsuffix(var.tem_dmarc_name, "."), ".${var.zone}") ? trimsuffix(var.tem_dmarc_name, ".") : "${var.tem_dmarc_name}.${var.zone}"
 
-  # One SPF record holds every sender of the zone: the mail it already receives and sends, and
+  # One SPF record holds every sender of the zone: Email Routing, which forwards its mail, and
   # Transactional Email
   spf = join(" ", concat(
     ["v=spf1"],

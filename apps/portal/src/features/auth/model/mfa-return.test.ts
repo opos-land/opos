@@ -24,6 +24,13 @@ describe('mfaReturnFor', () => {
       '?token_hash=abc123&type=email',
       '/auth/confirm',
     ],
+    [
+      'a password reset, which passes on its own target',
+      '/forgot-password',
+      '?redirect=%2Fprivacy',
+      '/privacy',
+    ],
+    ['the page of an order link, which opens nothing without its token', '/order', '', '/account'],
     ['any other page', '/account/profile', '?day=2', '/account/profile?day=2'],
   ])('%s', (_name, pathname, search, expected) => {
     expect(mfaReturnFor({ pathname, search })).toBe(expected)

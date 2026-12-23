@@ -17,8 +17,10 @@ export function safeRedirect(value: string | null | undefined): string {
 }
 
 /** A path with the page to return to once the visitor has signed in. */
-export const withRedirect = (path: '/login' | '/register', returnTo: string) =>
-  returnTo === SIGNED_IN_HOME ? path : `${path}?redirect=${encodeURIComponent(returnTo)}`
+export const withRedirect = (
+  path: '/login' | '/register' | '/forgot-password',
+  returnTo: string,
+) => (returnTo === SIGNED_IN_HOME ? path : `${path}?redirect=${encodeURIComponent(returnTo)}`)
 
 export const loginPath = (returnTo: string) => withRedirect('/login', returnTo)
 

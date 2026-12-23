@@ -3,13 +3,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { z } from 'zod'
-import { SIGNED_IN_HOME } from '../../../shared/config/routes'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { Button, ErrorMessage, FormField, Input, linkClass, Notice } from '../../../shared/ui'
 import { sendPasswordLink } from '../api/auth'
 import { AuthCard } from '../components/auth-card'
+import { loginPath, safeRedirect } from '../model/redirect'
 
 const schema = z.object({ email: z.email() })
 
@@ -20,6 +20,8 @@ const schema = z.object({ email: z.email() })
 export function ForgotPasswordPage() {
   const { t } = useLingui()
   usePageTitle(t`Reset your password`)
+  const [params] = useSearchParams()
+  const returnTo = safeRedirect(params.get('redirect'))
   const [error, setError] = useState<unknown>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { email: '' } })
@@ -27,7 +29,7 @@ export function ForgotPasswordPage() {
 
   const submit = form.handleSubmit(async ({ email }) => {
     setError(null)
-    const failure = await sendPasswordLink(email, SIGNED_IN_HOME)
+    const failure = await sendPasswordLink(email, returnTo)
     if (failure) setError(failure)
     else setSentTo(email)
   })
@@ -63,7 +65,7 @@ export function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <Link to="/login" className={cn(linkClass, 'text-body')}>
+      <Link to={loginPath(returnTo)} className={cn(linkClass, 'text-body')}>
         <Trans>Back to sign-in</Trans>
       </Link>
     </AuthCard>

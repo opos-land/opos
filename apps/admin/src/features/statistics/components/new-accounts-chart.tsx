@@ -1,13 +1,16 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type AdminStatistics } from '@opos/contract'
 import { formatDateTime } from '@opos/i18n'
+import { cn } from 'cn'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { activeLocale } from '../../../shared/lib/i18n'
 import {
+  Blocks,
   type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -17,6 +20,9 @@ import {
 } from '../../../shared/ui'
 
 type Month = AdminStatistics['months'][number]
+
+/** The size of the chart, shared with its wait. */
+const CHART_SIZE_CLASSES = 'h-56 w-full'
 
 const CHART = { accounts: { color: 'var(--chart-1)' } } satisfies ChartConfig
 
@@ -37,7 +43,7 @@ export function NewAccountsChart({ months }: { months: Month[] }) {
 
   return (
     <>
-      <ChartContainer config={CHART} className="aspect-auto h-56 w-full" aria-hidden>
+      <ChartContainer config={CHART} className={cn('aspect-auto', CHART_SIZE_CLASSES)} aria-hidden>
         <BarChart
           data={months}
           margin={{ top: 8, right: 12, left: 0 }}
@@ -114,5 +120,15 @@ export function NewAccountsChart({ months }: { months: Month[] }) {
         </Table>
       </details>
     </>
+  )
+}
+
+/** The chart and the line under it while the numbers are asked for. */
+export function NewAccountsChartSkeleton() {
+  return (
+    <Blocks className="flex flex-col gap-4">
+      <Skeleton className={CHART_SIZE_CLASSES} />
+      <Skeleton className="h-5 w-40" />
+    </Blocks>
   )
 }

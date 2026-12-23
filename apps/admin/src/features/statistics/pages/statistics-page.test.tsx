@@ -92,7 +92,8 @@ const renderPage = () =>
 
 /** The number a tile shows, with what stands under it, found by the tile's label in its section. */
 async function tile(section: string, label: string) {
-  const region = await screen.findByRole('region', { name: section })
+  await screen.findAllByRole('term')
+  const region = screen.getByRole('region', { name: section })
   const term = within(region)
     .getAllByRole('term')
     .find((node) => node.textContent === label)
@@ -185,8 +186,7 @@ describe('StatisticsPage', () => {
   it('tells the new accounts of each month in a table too', async () => {
     renderPage()
 
-    const section = await screen.findByRole('region', { name: 'New accounts by month' })
-    const table = within(section).getByRole('table', { name: 'New accounts of each month' })
+    const table = await screen.findByRole('table', { name: 'New accounts of each month' })
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(13)
     expect(rows[1]!.textContent).toBe('April 20260')
@@ -196,7 +196,7 @@ describe('StatisticsPage', () => {
   it('names the months under the chart in the language the admin changes to', async () => {
     sizeTheChart()
     const { container } = renderPage()
-    await screen.findByRole('region', { name: 'New accounts by month' })
+    await screen.findByRole('table', { name: 'New accounts of each month' })
     const lastMonth = () =>
       [...container.querySelectorAll('.recharts-xAxis-tick-labels text')].at(-1)?.textContent
     expect(lastMonth()).toBe('Mar')
@@ -210,7 +210,7 @@ describe('StatisticsPage', () => {
   it('names the month under the pointer in full, with its new accounts', async () => {
     sizeTheChart()
     const { container } = renderPage()
-    await screen.findByRole('region', { name: 'New accounts by month' })
+    await screen.findByRole('table', { name: 'New accounts of each month' })
 
     fireEvent.mouseMove(container.querySelector('.recharts-wrapper')!, {
       clientX: 850,
@@ -230,7 +230,7 @@ describe('StatisticsPage', () => {
   it('leaves nothing in the hidden chart for the keyboard to stop at', async () => {
     sizeTheChart()
     const { container } = renderPage()
-    await screen.findByRole('region', { name: 'New accounts by month' })
+    await screen.findByRole('table', { name: 'New accounts of each month' })
 
     expect(container.querySelectorAll('[aria-hidden] svg.recharts-surface')).toHaveLength(1)
     expect(container.querySelectorAll('[aria-hidden] [tabindex="0"]')).toHaveLength(0)
@@ -266,9 +266,9 @@ describe('StatisticsPage', () => {
     )
     renderPage()
 
-    const table = within(await screen.findByRole('region', { name: 'Every convention' })).getByRole(
-      'table',
-    )
+    await screen.findByRole('link', { name: 'Convention Z' })
+    const region = screen.getByRole('region', { name: 'Every convention' })
+    const table = within(region).getByRole('table')
     const cells = within(table)
       .getAllByRole('row')
       .slice(1)
@@ -333,6 +333,32 @@ describe('StatisticsPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Statistics' })).toBeTruthy()
     expect(screen.getByRole('status')).toBeTruthy()
     expect(document.title).toBe('Statistics · OPOS administration')
+  })
+
+  it('draws every section under its own title while it waits, and announces one wait', () => {
+    readStatistics.mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual([
+      'Waiting for an administrator',
+      'Conventions',
+      'Editions',
+      'Accounts',
+      'New accounts by month',
+      'Every convention',
+    ])
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('keeps the numbers it has when reading them again fails, and says that it did', async () => {
+    const { client } = renderPage()
+    expect(await tile('Conventions', 'Active')).toEqual(['8'])
+
+    readStatistics.mockRejectedValue(new ORPCError('server.unavailable', { status: 503 }))
+    await act(() => client.refetchQueries())
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(await tile('Conventions', 'Active')).toEqual(['8'])
   })
 
   it('says so when the numbers cannot be read', async () => {

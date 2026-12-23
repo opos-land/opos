@@ -58,26 +58,6 @@ export function FormSkeleton({ fields = 4, action = true }: { fields?: number; a
   )
 }
 
-export function TilesSkeleton({ count = 3 }: { count?: number }) {
-  return (
-    <Blocks>
-      <div data-slot="skeleton-tiles" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: count }, (_, tile) => (
-          <Skeleton key={tile} className="h-24 w-full" />
-        ))}
-      </div>
-    </Blocks>
-  )
-}
-
-export function ChartSkeleton() {
-  return (
-    <Blocks>
-      <Skeleton data-slot="skeleton-chart" className="h-64 w-full rounded-xl" />
-    </Blocks>
-  )
-}
-
 /**
  * A page while its data is asked for. A known title stays a real heading, and a known description
  * under it real text, outside the status and the hidden blocks; a title that comes with the data

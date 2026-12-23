@@ -7,11 +7,10 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import { browserTimeZone } from '../../../shared/lib/time-zone'
 import {
   Badge,
-  ChartSkeleton,
   ErrorMessage,
   LinkRow,
+  Loading,
   PageHeader,
-  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -21,11 +20,11 @@ import {
   TableHeader,
   TableRow,
   TableSkeleton,
-  TilesSkeleton,
 } from '../../../shared/ui'
 import { statisticsOptions } from '../api/statistics'
-import { NewAccountsChart } from '../components/new-accounts-chart'
-import { Tile, Tiles } from '../components/tiles'
+import { NewAccountsChart, NewAccountsChartSkeleton } from '../components/new-accounts-chart'
+import { Tile, Tiles, TilesSkeleton } from '../components/tiles'
+import { share } from '../model/share'
 import { STAGE_LABELS } from '../model/stages'
 
 /** Numbers as the interface language writes them. */
@@ -33,9 +32,8 @@ function useNumbers() {
   const { i18n } = useLingui()
   return {
     number: (value: number) => i18n.number(value),
-    /** `part` of `whole` as a percentage, or null when there is nothing to take a share of. */
-    share: (part: number, whole: number) =>
-      whole === 0 ? null : i18n.number(part / whole, { style: 'percent' }),
+    percent: (part: number, whole: number) =>
+      share(part, whole, (value) => i18n.number(value, { style: 'percent' })),
   }
 }
 
@@ -53,80 +51,73 @@ const days = (edition: { startsAt: string; endsAt: string }, timeZone: string) =
 export function StatisticsPage() {
   const { t } = useLingui()
   usePageTitle(t`Statistics`)
-  const { number } = useNumbers()
-  const statistics = useQuery(statisticsOptions())
-  const title = <Trans>Statistics</Trans>
-  const description = (
-    <Trans>
-      The platform as it is now. A deleted account or convention is in no number, those of past
-      months included. What the conventions sell is not counted.
-    </Trans>
-  )
+  const { data, error, isPending } = useQuery(statisticsOptions())
 
-  if (statistics.isPending) {
-    return (
-      <main className="py-6">
-        <PageSkeleton title={title} description={description}>
-          <div className="flex flex-col gap-6">
-            <TilesSkeleton count={2} />
-            <TilesSkeleton count={6} />
-            <TilesSkeleton count={4} />
-            <TilesSkeleton count={5} />
-            <ChartSkeleton />
-            <TableSkeleton columns={4} />
-          </div>
-        </PageSkeleton>
-      </main>
-    )
-  }
-  if (statistics.isError) {
+  if (!isPending && !data) {
     return (
       <section className="p-8">
-        <ErrorMessage error={statistics.error} />
+        <ErrorMessage error={error} />
       </section>
     )
   }
-  const { waiting, tenants, editions, accounts, months, tenantRows } = statistics.data
 
   return (
     <main className="py-6">
-      <PageHeader title={title} description={description} />
-      <Waiting waiting={waiting} />
-      <Conventions tenants={tenants} />
-      <Section title={<Trans>Editions</Trans>}>
-        <Tiles>
-          <Tile
-            label={<Trans comment="Published editions that have not begun">Coming</Trans>}
-            value={number(editions.coming)}
-          />
-          <Tile
-            label={<Trans comment="Published editions taking place now">Under way</Trans>}
-            value={number(editions.underWay)}
-          />
-          <Tile
-            label={<Trans comment="Published editions that have ended">Past</Trans>}
-            value={number(editions.past)}
-          />
-          <Tile
-            label={<Trans comment="Editions that are not published">Not published</Trans>}
-            value={number(editions.unpublished)}
-          />
-        </Tiles>
-      </Section>
-      <Accounts accounts={accounts} />
-      <Section title={<Trans>New accounts by month</Trans>}>
-        <NewAccountsChart months={months} />
-      </Section>
-      <Section title={<Trans>Every convention</Trans>}>
-        {tenantRows.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            <Trans>No convention has been created yet.</Trans>
-          </p>
-        ) : (
-          <ConventionsTable rows={tenantRows} />
-        )}
-      </Section>
+      <PageHeader
+        title={<Trans>Statistics</Trans>}
+        description={
+          <Trans>
+            The platform as it is now. A deleted account or convention is in no number, those of
+            past months included. What the conventions sell is not counted.
+          </Trans>
+        }
+      />
+      <Loading active={isPending}>
+        {error && <ErrorMessage error={error} />}
+        <Section title={<Trans>Waiting for an administrator</Trans>}>
+          {data ? <Waiting waiting={data.waiting} /> : <TilesSkeleton count={2} />}
+        </Section>
+        <Section title={<Trans>Conventions</Trans>}>
+          {data ? <Conventions tenants={data.tenants} /> : <TilesSkeleton count={6} />}
+        </Section>
+        <Section title={<Trans>Editions</Trans>}>
+          {data ? <Editions editions={data.editions} /> : <TilesSkeleton count={4} />}
+        </Section>
+        <Section title={<Trans>Accounts</Trans>}>
+          {data ? <Accounts accounts={data.accounts} /> : <TilesSkeleton count={5} />}
+        </Section>
+        <Section title={<Trans>New accounts by month</Trans>}>
+          {data ? <NewAccountsChart months={data.months} /> : <NewAccountsChartSkeleton />}
+        </Section>
+        <Section title={<Trans>Every convention</Trans>}>
+          {data ? <ConventionsTable rows={data.tenantRows} /> : <TableSkeleton columns={4} />}
+        </Section>
+      </Loading>
     </main>
+  )
+}
+
+function Editions({ editions }: { editions: AdminStatistics['editions'] }) {
+  const { number } = useNumbers()
+  return (
+    <Tiles>
+      <Tile
+        label={<Trans comment="Published editions that have not begun">Coming</Trans>}
+        value={number(editions.coming)}
+      />
+      <Tile
+        label={<Trans comment="Published editions taking place now">Under way</Trans>}
+        value={number(editions.underWay)}
+      />
+      <Tile
+        label={<Trans comment="Published editions that have ended">Past</Trans>}
+        value={number(editions.past)}
+      />
+      <Tile
+        label={<Trans comment="Editions that are not published">Not published</Trans>}
+        value={number(editions.unpublished)}
+      />
+    </Tiles>
   )
 }
 
@@ -138,117 +129,114 @@ function Waiting({ waiting }: { waiting: AdminStatistics['waiting'] }) {
       dateStyle: 'medium',
     })
   return (
-    <Section title={<Trans>Waiting for an administrator</Trans>}>
-      <Tiles>
-        <Tile
-          label={<Trans>Open profile reports</Trans>}
-          value={number(waiting.openReports)}
-          note={oldest && <Trans>The oldest is from {oldest}</Trans>}
-          to="/profile-reports"
-        />
-        <Tile
-          label={
-            <Trans comment="Profiles taken down whose account asked for a review">
-              Reviews requested
-            </Trans>
-          }
-          value={number(waiting.reviewRequests)}
-          to="/profiles"
-        />
-      </Tiles>
-    </Section>
+    <Tiles>
+      <Tile
+        label={<Trans>Open profile reports</Trans>}
+        value={number(waiting.openReports)}
+        note={oldest && <Trans>The oldest is from {oldest}</Trans>}
+        to="/profile-reports"
+      />
+      <Tile
+        label={
+          <Trans comment="Profiles taken down whose account asked for a review">
+            Reviews requested
+          </Trans>
+        }
+        value={number(waiting.reviewRequests)}
+        to="/profiles"
+      />
+    </Tiles>
   )
 }
 
 /** The conventions, then how many of the active ones reached each stage, the furthest last. */
 function Conventions({ tenants }: { tenants: AdminStatistics['tenants'] }) {
-  const { number, share } = useNumbers()
+  const { number, percent } = useNumbers()
   const ofActive = (reached: number) => {
-    const percent = share(reached, tenants.active)
+    const share = percent(reached, tenants.active)
     return (
-      percent && (
-        <Trans comment="A share of the active conventions">{percent} of the active ones</Trans>
-      )
+      share && <Trans comment="A share of the active conventions">{share} of the active ones</Trans>
     )
   }
   return (
-    <Section title={<Trans>Conventions</Trans>}>
-      <Tiles>
-        <Tile
-          label={<Trans context="a count of conventions">Active</Trans>}
-          value={number(tenants.active)}
-        />
-        <Tile
-          label={<Trans context="a count of conventions">Suspended</Trans>}
-          value={number(tenants.suspended)}
-        />
-        <Tile label={<Trans>New in the last 30 days</Trans>} value={number(tenants.recent)} />
-        <Tile
-          label={<Trans comment="Conventions that have an edition">With an edition</Trans>}
-          value={number(tenants.withEdition)}
-          note={ofActive(tenants.withEdition)}
-        />
-        <Tile
-          label={<Trans>With a published edition</Trans>}
-          value={number(tenants.withPublishedEdition)}
-          note={ofActive(tenants.withPublishedEdition)}
-        />
-        <Tile
-          label={<Trans>With an open shop</Trans>}
-          value={number(tenants.withOpenShop)}
-          note={ofActive(tenants.withOpenShop)}
-        />
-      </Tiles>
-    </Section>
+    <Tiles>
+      <Tile
+        label={<Trans context="a count of conventions">Active</Trans>}
+        value={number(tenants.active)}
+      />
+      <Tile
+        label={<Trans context="a count of conventions">Suspended</Trans>}
+        value={number(tenants.suspended)}
+      />
+      <Tile label={<Trans>New in the last 30 days</Trans>} value={number(tenants.recent)} />
+      <Tile
+        label={<Trans comment="Conventions that have an edition">With an edition</Trans>}
+        value={number(tenants.withEdition)}
+        note={ofActive(tenants.withEdition)}
+      />
+      <Tile
+        label={<Trans>With a published edition</Trans>}
+        value={number(tenants.withPublishedEdition)}
+        note={ofActive(tenants.withPublishedEdition)}
+      />
+      <Tile
+        label={<Trans>With an open shop</Trans>}
+        value={number(tenants.withOpenShop)}
+        note={ofActive(tenants.withOpenShop)}
+      />
+    </Tiles>
   )
 }
 
 function Accounts({ accounts }: { accounts: AdminStatistics['accounts'] }) {
-  const { number, share } = useNumbers()
+  const { number, percent } = useNumbers()
   const ofConfirmed = (part: number) => {
-    const percent = share(part, accounts.confirmed)
+    const share = percent(part, accounts.confirmed)
     return (
-      percent && (
-        <Trans comment="A share of the confirmed accounts">{percent} of the confirmed ones</Trans>
+      share && (
+        <Trans comment="A share of the confirmed accounts">{share} of the confirmed ones</Trans>
       )
     )
   }
   const before = number(accounts.recentBefore)
   return (
-    <Section title={<Trans>Accounts</Trans>}>
-      <Tiles>
-        <Tile
-          label={<Trans comment="Accounts with a confirmed email address">Confirmed</Trans>}
-          value={number(accounts.confirmed)}
-        />
-        <Tile
-          label={
-            <Trans comment="Accounts whose email address is not confirmed">Not confirmed</Trans>
-          }
-          value={number(accounts.unconfirmed)}
-        />
-        <Tile
-          label={<Trans>New in the last 30 days</Trans>}
-          value={number(accounts.recent)}
-          note={<Trans>{before} in the 30 days before</Trans>}
-        />
-        <Tile
-          label={<Trans>With two-factor authentication</Trans>}
-          value={number(accounts.twoFactor)}
-          note={ofConfirmed(accounts.twoFactor)}
-        />
-        <Tile
-          label={<Trans>With a published profile</Trans>}
-          value={number(accounts.publishedProfiles)}
-          note={ofConfirmed(accounts.publishedProfiles)}
-        />
-      </Tiles>
-    </Section>
+    <Tiles>
+      <Tile
+        label={<Trans comment="Accounts with a confirmed email address">Confirmed</Trans>}
+        value={number(accounts.confirmed)}
+      />
+      <Tile
+        label={<Trans comment="Accounts whose email address is not confirmed">Not confirmed</Trans>}
+        value={number(accounts.unconfirmed)}
+      />
+      <Tile
+        label={<Trans>New in the last 30 days</Trans>}
+        value={number(accounts.recent)}
+        note={<Trans>{before} in the 30 days before</Trans>}
+      />
+      <Tile
+        label={<Trans>With two-factor authentication</Trans>}
+        value={number(accounts.twoFactor)}
+        note={ofConfirmed(accounts.twoFactor)}
+      />
+      <Tile
+        label={<Trans>With a published profile</Trans>}
+        value={number(accounts.publishedProfiles)}
+        note={ofConfirmed(accounts.publishedProfiles)}
+      />
+    </Tiles>
   )
 }
 
 /** In the order the API gives: the conventions with an edition under way or coming first. */
 function ConventionsTable({ rows }: { rows: TenantStatistics[] }) {
+  if (rows.length === 0) {
+    return (
+      <p className="text-muted-foreground text-sm">
+        <Trans>No convention has been created yet.</Trans>
+      </p>
+    )
+  }
   return (
     <Table>
       <TableHeader>

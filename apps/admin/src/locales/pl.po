@@ -13,13 +13,13 @@ msgstr "{before} w ciągu poprzednich 30 dni"
 
 #. A share of the active conventions
 #: src/features/statistics/pages/statistics-page.tsx
-msgid "{percent} of the active ones"
-msgstr "{percent} aktywnych"
+msgid "{share} of the active ones"
+msgstr "{share} aktywnych"
 
 #. A share of the confirmed accounts
 #: src/features/statistics/pages/statistics-page.tsx
-msgid "{percent} of the confirmed ones"
-msgstr "{percent} potwierdzonych"
+msgid "{share} of the confirmed ones"
+msgstr "{share} potwierdzonych"
 
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "A convention starts with its first head organizer, who builds its team."

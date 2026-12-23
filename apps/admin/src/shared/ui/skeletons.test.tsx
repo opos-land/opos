@@ -6,12 +6,14 @@ import { renderWithProviders } from '../../../test/render'
 import { Blocks, TextSkeleton } from './loading'
 import { FRAME_CLASSES, FRAME_HEADER_CLASSES, FRAME_TABS_CLASSES } from './page'
 import {
+  ChartSkeleton,
   FormSkeleton,
   FrameBodySkeleton,
   NavigationSkeleton,
   PageSkeleton,
   ShellSkeleton,
   TableSkeleton,
+  TilesSkeleton,
 } from './skeletons'
 
 beforeAll(() => {
@@ -28,6 +30,20 @@ describe('TableSkeleton', () => {
     expect(container.querySelectorAll('thead th')).toHaveLength(4)
     expect(container.querySelectorAll('tbody tr')).toHaveLength(2)
     expect(container.querySelectorAll('tbody tr:first-child td')).toHaveLength(4)
+  })
+})
+
+describe('TilesSkeleton', () => {
+  it('draws the asked number of tiles', () => {
+    const { container } = render(<TilesSkeleton count={4} />)
+    expect(container.querySelector('[data-slot=skeleton-tiles]')?.children).toHaveLength(4)
+  })
+})
+
+describe('ChartSkeleton', () => {
+  it('draws one block in the place of a chart', () => {
+    const { container } = render(<ChartSkeleton />)
+    expect(container.querySelectorAll('[data-slot=skeleton-chart]')).toHaveLength(1)
   })
 })
 
@@ -118,7 +134,7 @@ describe('NavigationSkeleton', () => {
   it('draws the tabs and the line they stand on, as the real navigation does', () => {
     const { container } = render(<NavigationSkeleton />)
     const row = container.querySelector('[data-slot=skeleton-navigation]')
-    expect(row?.children).toHaveLength(6)
+    expect(row?.children).toHaveLength(7)
     expect(row?.lastElementChild?.className).toContain('grow')
     expect(row?.lastElementChild?.className).toContain('border-b')
   })

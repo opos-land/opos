@@ -8,6 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 /** Widths of the lines that picture text, in a fixed cycle so that a screen looks the same twice. */
 const LINE_WIDTHS = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/6', 'w-2/5']
 
+/** How many tabs `AdminNavigation` has. */
+const TABS = 6
+
 export function TableSkeleton({ columns, rows = 5 }: { columns: number; rows?: number }) {
   return (
     <Blocks>
@@ -55,6 +58,26 @@ export function FormSkeleton({ fields = 4, action = true }: { fields?: number; a
   )
 }
 
+export function TilesSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <Blocks>
+      <div data-slot="skeleton-tiles" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: count }, (_, tile) => (
+          <Skeleton key={tile} className="h-24 w-full" />
+        ))}
+      </div>
+    </Blocks>
+  )
+}
+
+export function ChartSkeleton() {
+  return (
+    <Blocks>
+      <Skeleton data-slot="skeleton-chart" className="h-64 w-full rounded-xl" />
+    </Blocks>
+  )
+}
+
 /**
  * A page while its data is asked for. A known title stays a real heading, and a known description
  * under it real text, outside the status and the hidden blocks; a title that comes with the data
@@ -97,8 +120,8 @@ export function PageSkeleton({
 export function NavigationSkeleton() {
   return (
     <div data-slot="skeleton-navigation" className={FRAME_TABS_CLASSES}>
-      {LINE_WIDTHS.map((width) => (
-        <Skeleton key={width} className="mr-1 h-8.5 w-24 shrink-0 rounded-b-none" />
+      {Array.from({ length: TABS }, (_, tab) => (
+        <Skeleton key={tab} className="mr-1 h-8.5 w-24 shrink-0 rounded-b-none" />
       ))}
       <span aria-hidden className="grow border-b" />
     </div>

@@ -7,6 +7,20 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: pl\n"
 
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "{before} in the 30 days before"
+msgstr "{before} w poprzednich 30 dniach"
+
+#. A share of the active conventions
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "{percent} of the active ones"
+msgstr "{percent} aktywnych"
+
+#. A share of the confirmed accounts
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "{percent} of the confirmed ones"
+msgstr "{percent} potwierdzonych"
+
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "A convention starts with its first head organizer, who builds its team."
 msgstr "Konwent zaczyna się od pierwszego głównego organizatora, który buduje jego zespół."
@@ -31,10 +45,19 @@ msgstr "Zawieszony konwent jest wyłączony dla wszystkich poza administratorami
 msgid "Account"
 msgstr "Konto"
 
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Accounts"
+msgstr "Konta"
+
 #. The state of a convention that is not suspended
 #: src/features/conventions/pages/conventions-page.tsx
 msgid "Active"
 msgstr "Aktywny"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgctxt "a count of conventions"
+msgid "Active"
+msgstr "Aktywne"
 
 #: src/features/access/components/admin-frame.tsx
 msgid "Administration"
@@ -147,6 +170,16 @@ msgstr "Zamknięcie"
 msgid "Code"
 msgstr "Kod"
 
+#. Published editions that have not begun
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Coming"
+msgstr "Nadchodzące"
+
+#. Accounts with a confirmed email address
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Confirmed"
+msgstr "Potwierdzone"
+
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Continue"
 msgstr "Dalej"
@@ -165,6 +198,7 @@ msgstr "Język konwentu"
 
 #: src/features/access/components/admin-frame.tsx
 #: src/features/conventions/pages/conventions-page.tsx
+#: src/features/statistics/pages/statistics-page.tsx
 msgid "Conventions"
 msgstr "Konwenty"
 
@@ -203,6 +237,20 @@ msgstr "Usunięto konwent"
 #: src/features/conventions/pages/convention-page.tsx
 msgid "Deletion"
 msgstr "Usunięcie"
+
+#. How far a convention has come
+#: src/features/statistics/model/stages.ts
+msgid "Edition not published"
+msgstr "Edycja nieopublikowana"
+
+#. How far a convention has come
+#: src/features/statistics/model/stages.ts
+msgid "Edition published"
+msgstr "Edycja opublikowana"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Editions"
+msgstr "Edycje"
 
 #: src/features/auth/components/sign-in-form.tsx
 msgid "Email"
@@ -255,6 +303,7 @@ msgid "Every action of an administrator, newest first. Nothing here can be chang
 msgstr "Każde działanie administratora, od najnowszych. Niczego tutaj nie można zmienić ani usunąć."
 
 #: src/features/conventions/pages/conventions-page.tsx
+#: src/features/statistics/pages/statistics-page.tsx
 msgid "Every convention"
 msgstr "Wszystkie konwenty"
 
@@ -269,6 +318,11 @@ msgstr "Wszystkie wpisy"
 #: src/features/conventions/components/delete-convention.tsx
 msgid "Everything the convention owns goes with it: its team, editions, programme and likes. The accounts of its organizers and attendees stay. Its web address is never given to another convention."
 msgstr "Razem z konwentem znika wszystko, co do niego należy: zespół, edycje, program i polubienia. Konta jego organizatorów i uczestników zostają. Jego adres internetowy nigdy nie trafi do innego konwentu."
+
+#. The size of the files a convention keeps
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Files"
+msgstr "Pliki"
 
 #: src/features/profiles/pages/taken-down-profiles-page.tsx
 msgid "Find an account"
@@ -316,23 +370,58 @@ msgstr "Wczytywanie…"
 msgid "Log"
 msgstr "Dziennik"
 
+#: src/features/statistics/components/new-accounts-chart.tsx
+msgid "Month"
+msgstr "Miesiąc"
+
 #: src/features/conventions/pages/conventions-page.tsx
 #: src/features/conventions/pages/new-convention-page.tsx
+#: src/features/statistics/pages/statistics-page.tsx
 msgid "Name"
 msgstr "Nazwa"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Nearest edition"
+msgstr "Najbliższa edycja"
+
+#: src/features/statistics/components/new-accounts-chart.tsx
+msgid "New accounts"
+msgstr "Nowe konta"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "New accounts by month"
+msgstr "Nowe konta w kolejnych miesiącach"
+
+#: src/features/statistics/components/new-accounts-chart.tsx
+msgid "New accounts of each month"
+msgstr "Nowe konta w każdym miesiącu"
+
+#: src/features/statistics/components/new-accounts-chart.tsx
+msgid "New accounts: {count}"
+msgstr "Nowe konta: {count}"
 
 #: src/features/conventions/pages/conventions-page.tsx
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "New convention"
 msgstr "Nowy konwent"
 
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "New in the last 30 days"
+msgstr "Nowe w ostatnich 30 dniach"
+
 #: src/features/access/components/admin-gate.tsx
 msgid "No access"
 msgstr "Brak dostępu"
 
 #: src/features/conventions/pages/conventions-page.tsx
+#: src/features/statistics/pages/statistics-page.tsx
 msgid "No convention has been created yet."
 msgstr "Nie utworzono jeszcze żadnego konwentu."
+
+#. How far a convention has come
+#: src/features/statistics/model/stages.ts
+msgid "No edition"
+msgstr "Bez edycji"
 
 #: src/features/conventions/pages/convention-page.tsx
 msgid "No email goes to them when the convention is suspended, restored or deleted: tell them yourself."
@@ -358,6 +447,21 @@ msgstr "Nie ma otwartych zgłoszeń."
 #: src/features/profiles/pages/profile-page.tsx
 msgid "Nobody reported this profile."
 msgstr "Nikt nie zgłosił tego profilu."
+
+#. Accounts whose email address is not confirmed
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Not confirmed"
+msgstr "Niepotwierdzone"
+
+#. Beside the dates of an edition
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "not published"
+msgstr "nieopublikowana"
+
+#. Editions that are not published
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Not published"
+msgstr "Nieopublikowane"
 
 #: src/features/profiles/pages/profile-page.tsx
 #: src/features/profiles/pages/profile-reports-page.tsx
@@ -395,6 +499,10 @@ msgstr "Z tej aplikacji korzystają tylko administratorzy OPOS. Rolę nadaje si�
 msgid "Open"
 msgstr "Otwarte"
 
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Open profile reports"
+msgstr "Otwarte zgłoszenia profili"
+
 #: src/features/profiles/pages/profile-reports-page.tsx
 msgid "Open reports"
 msgstr "Otwarte zgłoszenia"
@@ -420,6 +528,11 @@ msgstr "Nie znaleziono strony"
 #: src/features/auth/components/sign-in-form.tsx
 msgid "Password"
 msgstr "Hasło"
+
+#. Published editions that have ended
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Past"
+msgstr "Minione"
 
 #. The state of a profile its account did not publish
 #: src/features/profiles/pages/profile-page.tsx
@@ -528,6 +641,11 @@ msgstr "Sprawdzenie"
 msgid "Review requested"
 msgstr "Prośba o sprawdzenie"
 
+#. Profiles taken down whose account asked for a review
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Reviews requested"
+msgstr "Prośby o sprawdzenie"
+
 #: src/features/profiles/pages/profile-page.tsx
 #: src/features/profiles/pages/profile-reports-page.tsx
 msgid "Sent"
@@ -537,6 +655,11 @@ msgstr "Wysłano"
 #: src/features/profiles/pages/profile-report-page.tsx
 msgid "Sent {0}"
 msgstr "Wysłano {0}"
+
+#. How far a convention has come
+#: src/features/statistics/model/stages.ts
+msgid "Shop open"
+msgstr "Sklep otwarty"
 
 #: src/features/profiles/pages/profile-reports-page.tsx
 msgid "Show"
@@ -568,6 +691,16 @@ msgstr "Wyloguj się"
 msgid "Something went wrong"
 msgstr "Coś poszło nie tak"
 
+#. How far a convention has come
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Stage"
+msgstr "Etap"
+
+#: src/features/access/components/admin-frame.tsx
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Statistics"
+msgstr "Statystyki"
+
 #: src/features/conventions/pages/conventions-page.tsx
 #: src/features/profiles/pages/profile-page.tsx
 msgid "Status"
@@ -579,10 +712,17 @@ msgstr "Zawieś konwent"
 
 #. The state of a convention the admin suspended
 #. The state of a convention the admin suspended
+#. The state of a convention the admin suspended
 #: src/features/conventions/pages/convention-page.tsx
 #: src/features/conventions/pages/conventions-page.tsx
+#: src/features/statistics/pages/statistics-page.tsx
 msgid "Suspended"
 msgstr "Zawieszony"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgctxt "a count of conventions"
+msgid "Suspended"
+msgstr "Zawieszone"
 
 #: src/features/conventions/components/convention-suspension.tsx
 msgid "Suspended since {since}. Its page is not found, and its organizers see only that it is suspended. Restoring it brings everything back as it was."
@@ -678,6 +818,18 @@ msgstr "Język interfejsu został zapisany."
 #: src/features/theme/components/theme-toggle.tsx
 msgid "The interface theme is saved."
 msgstr "Motyw interfejsu został zapisany."
+
+#: src/features/statistics/components/new-accounts-chart.tsx
+msgid "The months as a table"
+msgstr "Miesiące w tabeli"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "The oldest is from {oldest}"
+msgstr "Najstarsze z {oldest}"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "The platform as it is now. A deleted account or convention is in no number, those of past months included. What the conventions sell is not counted."
+msgstr "Stan platformy w tej chwili. Usunięte konta i konwenty nie wchodzą do żadnej liczby, także za minione miesiące. Tego, co konwenty sprzedają, nie liczymy."
 
 #: src/features/profiles/pages/profile-page.tsx
 msgid "The profile holds nothing."
@@ -826,10 +978,19 @@ msgstr "Reset uwierzytelniania dwuskładnikowego"
 msgid "Type the web address of the convention to confirm: {address}"
 msgstr "Aby potwierdzić, wpisz adres internetowy konwentu: {address}"
 
+#. Published editions taking place now
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Under way"
+msgstr "Trwające"
+
 #: src/features/conventions/components/convention-address.tsx
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "Use 3 to 40 lowercase letters, digits and hyphens."
 msgstr "Użyj od 3 do 40 małych liter, cyfr i myślników."
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "Waiting for an administrator"
+msgstr "Czeka na administratora"
 
 #: src/shared/ui/messages.tsx
 msgid "We could not find what you are looking for."
@@ -874,6 +1035,27 @@ msgstr "Zgłaszający podał adres e-mail i dostanie informację o decyzji: <0>{
 #: src/features/profiles/pages/profile-report-page.tsx
 msgid "Who sent it gave no email address, so nobody is told what came of it."
 msgstr "Zgłaszający nie podał adresu e-mail, więc nikt nie dostanie informacji o decyzji."
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "With a published edition"
+msgstr "Z opublikowaną edycją"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "With a published profile"
+msgstr "Z opublikowanym profilem"
+
+#. Conventions that have an edition
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "With an edition"
+msgstr "Z edycją"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "With an open shop"
+msgstr "Z otwartym sklepem"
+
+#: src/features/statistics/pages/statistics-page.tsx
+msgid "With two-factor authentication"
+msgstr "Z uwierzytelnianiem dwuskładnikowym"
 
 #: src/shared/lib/notify.ts
 msgid "Your sign-in is too old for this action. Sign in again with your password and the code, then repeat it."

@@ -96,13 +96,14 @@ describe('AdminNavigation', () => {
       .filter((link) => link.getAttribute('aria-current') === 'page')
       .map((link) => link.textContent)
 
-  it('leads to the conventions, the two-factor reset, the profile reports, the profiles and the log', () => {
+  it('leads to the conventions, the statistics, the two-factor reset, the profile reports, the profiles and the log', () => {
     renderFrame('/')
 
     expect(
       screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
       ['Conventions', '/'],
+      ['Statistics', '/statistics'],
       ['Two-factor reset', '/two-factor-reset'],
       ['Profile reports', '/profile-reports'],
       ['Profiles', '/profiles'],
@@ -114,6 +115,7 @@ describe('AdminNavigation', () => {
     ['/', 'Conventions'],
     ['/conventions/new', 'Conventions'],
     ['/conventions/00000000-0000-4000-8000-00000000000a', 'Conventions'],
+    ['/statistics', 'Statistics'],
     ['/two-factor-reset', 'Two-factor reset'],
     ['/profile-reports', 'Profile reports'],
     ['/profile-reports/00000000-0000-4000-8000-00000000000a', 'Profile reports'],

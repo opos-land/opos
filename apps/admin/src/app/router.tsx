@@ -10,6 +10,7 @@ import {
   ProfileReportsPage,
   TakenDownProfilesPage,
 } from '../features/profiles'
+import { StatisticsPage } from '../features/statistics'
 import { AccountTheme } from '../features/theme'
 import { useSession } from '../shared/lib/session'
 import { NotFoundView } from '../shared/ui'
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
           { path: '/', element: <ConventionsPage /> },
           { path: '/conventions/new', element: <NewConventionPage /> },
           { path: '/conventions/:conventionId', element: <ConventionPage /> },
+          { path: '/statistics', element: <StatisticsPage /> },
           { path: '/two-factor-reset', element: <TwoFactorResetPage /> },
           { path: '/profile-reports', element: <ProfileReportsPage /> },
           { path: '/profile-reports/:reportId', element: <ProfileReportPage /> },

@@ -57,7 +57,6 @@ tenants into them ([0112](0112-read-the-edition-lists-ticket-sales-across-tenant
 
 ## Consequences
 
-- Not built yet.
 - An admin sees the dates of an edition that is not published, without its name.
 - A taken-over API process that holds `opos_admin` could read those dates and states too, of every
   tenant; it still reaches no order through that role.

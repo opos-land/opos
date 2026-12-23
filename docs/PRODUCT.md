@@ -664,7 +664,10 @@ plain language in every interface language
 
 - The core: accounts, conventions, editions, two-level permissions with expiry, data isolation
 - The admin application: conventions with their first heads, their URLs, suspension and
-  deletion ([0029](adr/0029-ship-four-web-applications.md)); organizer invitations by email
+  deletion ([0029](adr/0029-ship-four-web-applications.md)), and the statistics of the platform,
+  which hold nothing of what a convention sells
+  ([0204](adr/0204-let-the-admin-count-editions-shops-and-files-across-tenants-and-never-orders.md));
+  organizer invitations by email
 - Polish and English; language and time zone per convention
 - Sign-in by email or Google, with only our own domain on Google's screens
   ([0168](adr/0168-run-google-sign-in-in-the-api-and-hand-supabase-auth-the-id-token.md)),

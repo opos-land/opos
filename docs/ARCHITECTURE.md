@@ -83,13 +83,13 @@ Row-level multitenancy under RLS, not only a `where` in code
 `tenant_id` (never only an `edition_id`), a composite foreign key to its parent's `(id, tenant_id)`
 and an index starting with `tenant_id`.
 
-| Role                                    | May                                                                                                                               | Used by                                                                                                                               |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `postgres`                              | owns the OPOS tables; `BYPASSRLS`, not a superuser                                                                                | migrations, `db:*` scripts, the seed, the backup; never the running API                                                               |
-| `opos_app`                              | `select`; `insert`, `delete` and per-column `update` only where the API writes; bypasses nothing, owns nothing, member of no role | the API                                                                                                                               |
-| `opos_app_global`                       | `BYPASSRLS`; `select` on the columns the cross-tenant queries read, nothing else                                                  | `GlobalDbService` alone                                                                                                               |
-| `opos_admin`                            | `BYPASSRLS`; only what the admin routes read and write, its reads by column                                                       | `AdminDbService` and `AdminProfilesDb` alone ([0030](adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md)) |
-| `anon`, `authenticated`, `service_role` | nothing in `public`                                                                                                               | nobody                                                                                                                                |
+| Role                                    | May                                                                                                                               | Used by                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `postgres`                              | owns the OPOS tables; `BYPASSRLS`, not a superuser                                                                                | migrations, `db:*` scripts, the seed, the backup; never the running API                                                                                    |
+| `opos_app`                              | `select`; `insert`, `delete` and per-column `update` only where the API writes; bypasses nothing, owns nothing, member of no role | the API                                                                                                                                                    |
+| `opos_app_global`                       | `BYPASSRLS`; `select` on the columns the cross-tenant queries read, nothing else                                                  | `GlobalDbService` alone                                                                                                                                    |
+| `opos_admin`                            | `BYPASSRLS`; only what the admin routes read and write, its reads by column                                                       | `AdminDbService`, `AdminProfilesDb` and `AdminStatisticsDb` alone ([0030](adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md)) |
+| `anon`, `authenticated`, `service_role` | nothing in `public`                                                                                                               | nobody                                                                                                                                                     |
 
 `pnpm db:roles` ([roles.ts](../packages/db/src/roles.ts)) sets the runtime roles up with their
 timeouts, strips Supabase's default grants and points PostgREST at an empty schema
@@ -180,11 +180,16 @@ that supersedes 0112. A process runs four of these reads at once, two of one cli
 since one page may read many rows on the pool every tenant's public pages share.
 
 **The admin routes** read and write across tenants on `opos_admin`, only in
-[AdminDbService](../apps/api/src/modules/admin/admin-db.service.ts) and in
-[AdminProfilesDb](../apps/api/src/modules/admin/admin-profiles.db.ts), which takes its connection
-from it, and only behind `@RequireAdmin`: their bound is the admin role of the session's account.
-They never open a tenant transaction, read nothing of a tenant's team but its heads and nothing
-of its editions or programme, and write each change with its entry of the log in one transaction.
+[AdminDbService](../apps/api/src/modules/admin/admin-db.service.ts), and in
+[AdminProfilesDb](../apps/api/src/modules/admin/admin-profiles.db.ts) and
+[AdminStatisticsDb](../apps/api/src/modules/admin/admin-statistics.db.ts), which take their
+connection from it, and only behind `@RequireAdmin`: their bound is the admin role of the session's
+account. They never open a tenant transaction, read nothing of a tenant's team but its heads and
+nothing of its programme, and write each change with its entry of the log in one transaction. Of a
+tenant's editions they read when each takes place, whether it is published and whether its shop is
+open, and of its files the size, never a name of either; of its orders, prices and payments
+nothing, not even a total
+([0204](adr/0204-let-the-admin-count-editions-shops-and-files-across-tenants-and-never-orders.md)).
 Of a profile they read what it shows, its state and its reports, and write a takedown, a
 restoring, a closed report and a cleared name, never what a profile says
 ([0074](adr/0074-take-a-profile-down-with-a-reason-and-change-nothing-it-says.md)). What the role

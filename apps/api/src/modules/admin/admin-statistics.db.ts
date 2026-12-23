@@ -9,9 +9,10 @@ import {
   tenants,
   uploadedFiles,
 } from '@opos/db'
-import { and, asc, count, eq, gte, isNotNull, isNull, min, sql } from 'drizzle-orm'
+import { and, asc, count, eq, gt, gte, isNotNull, isNull, lte, min, sql } from 'drizzle-orm'
 import { AdminDbService } from './admin-db.service'
 import {
+  daysBefore,
   lastMonths,
   monthsUpTo,
   PLATFORM_TIME_ZONE,
@@ -32,9 +33,12 @@ export class AdminStatisticsDb {
 
   /** Every number as it stands at `now`, read from one snapshot, so that they agree. */
   async statistics(now = new Date()): Promise<AdminStatistics> {
-    const at = sql`${now.toISOString()}::timestamptz`
-    const recent = sql`${accounts.createdAt} > ${at} - make_interval(days => ${RECENT_DAYS}::int)`
-    const recentBefore = sql`${accounts.createdAt} > ${at} - make_interval(days => ${2 * RECENT_DAYS}::int)`
+    const since = daysBefore(now, RECENT_DAYS)
+    const recent = gt(accounts.createdAt, since)
+    const recentBefore = and(
+      gt(accounts.createdAt, daysBefore(now, 2 * RECENT_DAYS)),
+      lte(accounts.createdAt, since),
+    )
     const confirmed = isNotNull(accounts.emailConfirmedAt)
     const accountsWhere = (condition: ReturnType<typeof and>) =>
       sql<number>`count(*) filter (where ${condition})::int`
@@ -86,7 +90,7 @@ export class AdminStatisticsDb {
                   and(confirmed, isNotNull(accountProfiles.publishedAt)),
                 ),
                 recent: accountsWhere(and(confirmed, recent)),
-                recentBefore: accountsWhere(and(confirmed, recentBefore, sql`not (${recent})`)),
+                recentBefore: accountsWhere(and(confirmed, recentBefore)),
               })
               .from(accounts)
               .leftJoin(accountProfiles, eq(accountProfiles.accountId, accounts.id)),

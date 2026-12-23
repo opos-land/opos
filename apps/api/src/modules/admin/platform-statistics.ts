@@ -12,6 +12,12 @@ const DAY = 24 * 60 * 60 * 1000
 /** How long a tenant or an account counts as new. */
 export const RECENT_DAYS = 30
 
+/**
+ * The moment `days` times 24 hours before `now`: the tenants and the accounts are counted by the
+ * same one, which no change of the clocks and no time zone of a database session moves.
+ */
+export const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * DAY)
+
 /** How many months the new accounts are told for, the current one included. */
 export const MONTHS = 12
 
@@ -83,7 +89,7 @@ export function tenantStatistics({
 }): Pick<AdminStatistics, 'tenants' | 'editions' | 'tenantRows'> {
   const editionsOf = Map.groupBy(editions, (edition) => edition.tenantId)
   const bytesOf = new Map(files.map(({ tenantId, bytes }) => [tenantId, bytes]))
-  const since = new Date(now.getTime() - RECENT_DAYS * DAY)
+  const since = daysBefore(now, RECENT_DAYS)
 
   const counted = tenants.map((tenant) => {
     const own = editionsOf.get(tenant.id) ?? []

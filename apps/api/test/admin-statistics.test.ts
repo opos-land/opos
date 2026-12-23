@@ -58,13 +58,18 @@ const read = async () => {
  * The statistics before and after a change made in a transaction that is then rolled back. The
  * numbers are those of the whole platform and the other tests write beside this one: the
  * transaction reads one snapshot and both count at the same moment, so nothing but its own change
- * tells the two apart.
+ * tells the two apart. `timezone` is the one the database session runs in.
  */
-async function around(change: (tx: Transaction) => Promise<unknown>, now = new Date()) {
+async function around(
+  change: (tx: Transaction) => Promise<unknown>,
+  now = new Date(),
+  timezone = 'UTC',
+) {
   let read: { before: AdminStatistics; after: AdminStatistics } | undefined
   await db
     .transaction(
       async (tx) => {
+        await tx.execute(sql`select set_config('TimeZone', ${timezone}, true)`)
         const statistics = new AdminStatisticsDb({ connection: tx } as unknown as AdminDbService)
         const before = await statistics.statistics(now)
         await change(tx)
@@ -334,6 +339,18 @@ describe('the numbers of accounts', () => {
       recent: 1,
       recentBefore: 2,
     })
+  })
+
+  // The clocks of Poland went forward on 28 March 2027: thirty days of its calendar before this
+  // moment reach an hour less far back than thirty times 24 hours, which the conventions count by.
+  it('count the 30 days in hours, whatever time zone the database session runs in', async () => {
+    const { before, after } = await around(
+      (tx) => addAccount(tx, { createdAt: '2027-03-02T12:30:00Z' }),
+      new Date('2027-04-01T12:00:00Z'),
+      'Europe/Warsaw',
+    )
+
+    expect(changed(before.accounts, after.accounts)).toEqual({ confirmed: 1, recent: 1 })
   })
 
   it('count two-factor authentication and a published profile', async () => {

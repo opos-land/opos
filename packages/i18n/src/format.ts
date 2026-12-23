@@ -25,20 +25,19 @@ export const formatMoneyShort = (amountMinor: number, currency: string, locale: 
     maximumFractionDigits: 1,
   }).format(amountMinor / 100)
 
-const KILOBYTE = 1024
-const MEGABYTE = 1024 ** 2
-const GIGABYTE = 1024 ** 3
+const SIZE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const
 
 /** The size of a file, or of many, as the language writes it, in the unit that keeps it short. */
 export function formatFileSize(bytes: number, locale: Locale) {
-  const [value, unit] =
-    bytes >= GIGABYTE
-      ? [bytes / GIGABYTE, 'gigabyte']
-      : bytes >= MEGABYTE
-        ? [bytes / MEGABYTE, 'megabyte']
-        : bytes >= KILOBYTE
-          ? [bytes / KILOBYTE, 'kilobyte']
-          : [bytes, 'byte']
+  const rounded = (value: number) => Math.round(value * 10) / 10
+  let value = bytes
+  let step = 0
+  // By what is written, not by what it is: 1023.99 kB would read as 1,024 kB.
+  while (rounded(value) >= 1024 && step < SIZE_UNITS.length - 1) {
+    value /= 1024
+    step += 1
+  }
+  const unit = SIZE_UNITS[step]!
   return new Intl.NumberFormat(locale, {
     style: 'unit',
     unit,

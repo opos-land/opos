@@ -103,6 +103,10 @@ describe('formatFileSize', () => {
     [5 * 1024 * 1024, 'en', '5 MB'],
     [1536, 'pl', '1,5 kB'],
     [2.5 * 1024 ** 3, 'en', '2.5 GB'],
+    // What rounds up to a whole larger unit is written in it.
+    [1024 ** 2 - 1, 'en', '1 MB'],
+    [1024 ** 3 - 1, 'en', '1 GB'],
+    [1023, 'en', '1,023 bytes'],
   ] as const)('words %i bytes in %s as %s', (bytes, locale, text) => {
     // The language decides which space stands before the unit.
     expect(formatFileSize(bytes, locale).replace(/\s/g, ' ')).toBe(text)

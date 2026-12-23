@@ -1,3 +1,4 @@
+import { matchPath } from 'react-router'
 import { SIGNED_IN_HOME } from '../../../shared/config/routes'
 import { authReturn } from './auth-return'
 import { safeRedirect } from './redirect'
@@ -7,6 +8,9 @@ import { safeRedirect } from './redirect'
  * `MfaGate` holds fewer of them back: only those that would start a second sign-in.
  */
 const SIGN_IN_SCREENS = ['/login', '/register', '/forgot-password', '/auth/mfa']
+
+/** Whether the router opens `path` at this address: in any letters, with a slash at its end or none. */
+export const isAt = (path: string, pathname: string) => matchPath(path, pathname) !== null
 
 /**
  * Where a sign-in started on `location` returns to: the page itself, so that whoever signs in goes
@@ -21,10 +25,10 @@ export function signInReturnFor({
   pathname: string
   search: string
 }): string {
-  if (SIGN_IN_SCREENS.includes(pathname)) {
+  if (SIGN_IN_SCREENS.some((screen) => isAt(screen, pathname))) {
     return safeRedirect(new URLSearchParams(search).get('redirect'))
   }
-  if (pathname === '/auth/confirm') return authReturn()
-  if (pathname === '/order') return SIGNED_IN_HOME
+  if (isAt('/auth/confirm', pathname)) return authReturn()
+  if (isAt('/order', pathname)) return SIGNED_IN_HOME
   return safeRedirect(pathname + search)
 }

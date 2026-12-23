@@ -29,6 +29,26 @@ describe('signInReturnFor', () => {
     },
   )
 
+  // The router opens a page by its address with a slash at its end or in other letters too.
+  it.each(['/login/', '/Login', '/forgot-password/', '/auth/mfa/'])(
+    'knows the sign-in screen at %s',
+    (pathname) => {
+      expect(signInReturnFor({ pathname, search: '?redirect=%2Fprivacy' })).toBe('/privacy')
+    },
+  )
+
+  it.each(['/order/', '/Order'])('knows the page of an order link at %s', (pathname) => {
+    expect(signInReturnFor({ pathname, search: '' })).toBe('/account')
+  })
+
+  it('keeps the address of any other page as it is', () => {
+    expect(signInReturnFor({ pathname: '/convention-a/', search: '' })).toBe('/convention-a/')
+  })
+
+  it('leads to the account from an address the browser cannot read', () => {
+    expect(signInReturnFor({ pathname: '///[', search: '' })).toBe('/account')
+  })
+
   it('comes back from the page of an email link to where its round trip started', () => {
     expect(signInReturnFor({ pathname: '/auth/confirm', search: '' })).toBe('/account')
 

@@ -1,5 +1,5 @@
 import { SIGNED_IN_HOME } from '../../../shared/config/routes'
-import { signInReturnFor } from './sign-in-return'
+import { isAt, signInReturnFor } from './sign-in-return'
 
 /** The code screen of two-factor authentication. */
 export const MFA_PATH = '/auth/mfa'
@@ -32,6 +32,6 @@ export async function withMfaReturn<T>(path: string, call: () => Promise<T>): Pr
  */
 export function mfaReturnFor({ pathname, search }: { pathname: string; search: string }): string {
   if (named) return named
-  if (pathname === '/auth/confirm') return pathname
+  if (isAt('/auth/confirm', pathname)) return '/auth/confirm'
   return signInReturnFor({ pathname, search })
 }

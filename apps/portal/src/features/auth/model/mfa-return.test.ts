@@ -18,6 +18,7 @@ describe('mfaReturnFor', () => {
     ['a registration', '/register', '?redirect=%2Fprivacy', '/privacy'],
     ['an address on another origin', '/login', '?redirect=https%3A%2F%2Fevil.test', '/account'],
     ['the page of a link, which comes back without a token', '/auth/confirm', '', '/auth/confirm'],
+    ['the page of a link with a slash at its end', '/auth/confirm/', '', '/auth/confirm'],
     [
       'the page of a link with its token, which never reaches the path',
       '/auth/confirm',

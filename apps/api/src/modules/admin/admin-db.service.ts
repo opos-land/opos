@@ -97,8 +97,9 @@ export class AdminDbService implements OnApplicationShutdown {
   }
 
   /**
-   * The connection of opos_admin, for the other database service of this module alone
-   * (AdminProfilesDb): the module exports neither, so no other module reaches the role.
+   * The connection of opos_admin, for the other database services of this module alone
+   * (AdminProfilesDb, AdminStatisticsDb): the module exports none, so no other module reaches the
+   * role.
    */
   get connection(): Database {
     return this.db

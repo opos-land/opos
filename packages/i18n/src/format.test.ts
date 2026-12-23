@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatMoney, formatMoneyShort, moneyInput, parseMoney } from './format'
+import {
+  formatDateTime,
+  formatFileSize,
+  formatMoney,
+  formatMoneyShort,
+  moneyInput,
+  parseMoney,
+} from './format'
 
 describe('formatDateTime', () => {
   it('formats in the given time zone', () => {
@@ -82,5 +89,22 @@ describe('moneyInput', () => {
       expect(parseMoney(moneyInput(amount, 'pl'))).toBe(amount)
       expect(parseMoney(moneyInput(amount, 'en'))).toBe(amount)
     }
+  })
+})
+
+describe('formatFileSize', () => {
+  it.each([
+    [0, 'en', '0 bytes'],
+    [1, 'en', '1 byte'],
+    [512, 'en', '512 bytes'],
+    [512, 'pl', '512 bajtów'],
+    [2048, 'en', '2 kB'],
+    [1536, 'en', '1.5 kB'],
+    [5 * 1024 * 1024, 'en', '5 MB'],
+    [1536, 'pl', '1,5 kB'],
+    [2.5 * 1024 ** 3, 'en', '2.5 GB'],
+  ] as const)('words %i bytes in %s as %s', (bytes, locale, text) => {
+    // The language decides which space stands before the unit.
+    expect(formatFileSize(bytes, locale).replace(/\s/g, ' ')).toBe(text)
   })
 })

@@ -2,7 +2,7 @@
 
 - Status: Implemented
 - Domain owner: the team for the convention's page and the edition's page, part of the core; the
-  domain owner of tickets for the shop's ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+  domain owner of tickets for the shop's
 - Decisions:
   [0149](../adr/0149-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md),
   [0150](../adr/0150-serve-the-picture-of-a-shared-link-as-jpeg.md)

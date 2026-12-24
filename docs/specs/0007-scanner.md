@@ -1,7 +1,7 @@
 # Scanner
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Brief: [0001](../briefs/0001-convention-shop.md), B6.1–B6.4
 - Decisions: [0059](../adr/0059-pair-a-scanner-with-a-code-and-know-it-by-a-token.md),
   [0060](../adr/0060-read-and-draw-qr-codes-in-the-panels-browser.md) and

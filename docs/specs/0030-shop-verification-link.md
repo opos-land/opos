@@ -1,8 +1,8 @@
 # Verification link of a shop
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets for the shop and its checkout
-  ([CONTRIBUTORS.md](../../CONTRIBUTORS.md)); the team for the edition's page, part of the core
+- Domain owner: the domain owner of tickets for the shop and its checkout; the team for the
+  edition's page, part of the core
 - Decisions: [0181](../adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md);
   the domain owner of tickets accepted this spec and that record on 2026-12-15
 

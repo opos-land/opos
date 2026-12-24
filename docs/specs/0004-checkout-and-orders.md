@@ -1,7 +1,7 @@
 # Checkout and orders
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Brief: [0001](../briefs/0001-convention-shop.md), F1–F8, Payments, P1 and the requirements they
   lean on
 - Decisions: [0047](../adr/0047-take-a-payment-in-three-steps-around-the-providers-call.md),
@@ -401,8 +401,7 @@ the accessibility of every page it opens:
   ([ARCHITECTURE.md](../ARCHITECTURE.md#modules-waiting-for-their-domain-owner)), so no
   `attendee_registrations` table and no registration at the payment are built: a paid order is
   attached to its account and makes nobody an attendee. A3 stands as the rule this module asks of
-  that owner, with the answer whether the domain owner of tickets owns registrations that far
-  ([CONTRIBUTORS.md](../../CONTRIBUTORS.md)).
+  that owner, with the answer whether the domain owner of tickets owns registrations that far.
 - **A deleted tenant's orders (A7):** [platform administration](0001-platform-administration.md)
   lets the admin delete a suspended tenant with everything it owns, and left the orders to this
   module. Five years of retention and that deletion cannot both hold. As built, the deletion is

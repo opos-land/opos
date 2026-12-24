@@ -1,7 +1,7 @@
 # Review of the convention shop brief
 
 - Date: 2026-11-12
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Source: a review of [0001](0001-convention-shop.md) for completeness, the logic of the purchase
   and the common practice of online shops, read against the Przelewy24 REST API documentation
   (version 1.0.18, its extended version 1.1.1 and the provider's earlier documentation)

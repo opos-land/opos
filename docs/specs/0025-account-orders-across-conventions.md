@@ -1,7 +1,7 @@
 # An account's orders across conventions
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Brief: [0001](../briefs/0001-convention-shop.md), F9.3 and "Orders across conventions on the
   account" of [Postponed](../briefs/0001-convention-shop.md#postponed)
 - Decisions: none of its own

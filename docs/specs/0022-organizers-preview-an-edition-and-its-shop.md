@@ -1,8 +1,8 @@
 # Organizers preview an edition and its shop
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets for the shop and its checkout
-  ([CONTRIBUTORS.md](../../CONTRIBUTORS.md)); the team for the edition's page, part of the core
+- Domain owner: the domain owner of tickets for the shop and its checkout; the team for the
+  edition's page, part of the core
 - Decisions: [0136](../adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)
 
 ## Goal

@@ -164,5 +164,4 @@ After a deployment, by hand: the checks of [infra/README.md](../../infra/README.
 
 ## Open questions
 
-- **Who administers the organisation:** the role named in [CONTRIBUTORS.md](../../CONTRIBUTORS.md),
-  or a new one.
+- **Who administers the organisation:** the role that does it today, or a new one.

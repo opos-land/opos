@@ -1,6 +1,6 @@
 # 0027. Name the holders of roles in CONTRIBUTORS.md
 
-- Status: Accepted
+- Status: Superseded by [0206](0206-name-no-holders-of-roles-in-the-repository.md)
 - Date: 2026-11-12
 
 ## Context
@@ -13,7 +13,7 @@ reader could not tell whom to ask.
 
 ## Decision
 
-- [CONTRIBUTORS.md](../../CONTRIBUTORS.md) at the root says who holds each role the documents name,
+- CONTRIBUTORS.md at the root says who holds each role the documents name,
   starting with the domain owner of each module.
 - It is the one place in the repository that names people. The documents, the records, the specs and
   the briefs keep naming roles.

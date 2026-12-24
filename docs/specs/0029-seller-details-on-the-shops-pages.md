@@ -1,7 +1,7 @@
 # Seller's details on the shop's pages
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Decisions: [0176](../adr/0176-show-the-sellers-details-in-the-shops-preview-and-test.md); the domain owner of tickets accepted this spec and that
   record on 2026-12-14
 

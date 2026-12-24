@@ -1,7 +1,7 @@
 # Convention shop
 
 - Date: 2026-11-12
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Source: an outside review of a running shop (M1, no longer kept), reworked against the
   product's decisions and the review in [0002](0002-convention-shop-review.md)
 - Binding: no ([briefs](README.md)); the working copy toward the specs of the tickets module. The
@@ -877,8 +877,7 @@ Open:
 - [ ] **Owner of attendee registrations (D15):** does the domain owner of tickets also own
       registrations, at least as far as a paid ticket makes them? What a registration gives an
       account beyond its link to the edition is that owner's to say. Left open, and noted in
-      [CONTRIBUTORS.md](../../CONTRIBUTORS.md); the spec that first creates a registration needs
-      an answer.
+      CONTRIBUTORS.md; the spec that first creates a registration needs an answer.
 - [ ] **Left to the specs:** the validity of an order link, the limit of unpaid orders per email,
       the length of a custom field's answer, and whether a legal document is a link or an
       uploaded file (NF-07 needs its exact version).

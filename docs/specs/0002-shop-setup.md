@@ -1,7 +1,7 @@
 # Shop setup
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Brief: [0001](../briefs/0001-convention-shop.md), B1.4 and the requirements it leans on
 - Decisions: [0044](../adr/0044-seal-payment-provider-credentials-with-a-key-of-the-apis-environment.md),
   [0045](../adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md); the records it still

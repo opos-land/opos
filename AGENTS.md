@@ -24,7 +24,6 @@ Everything in this repository is written in English.
 | [docs/adr](docs/adr/README.md)               | decision records: one decision each, with its context, the alternatives turned down and its consequences                                                                                                                            |
 | [docs/specs](docs/specs/README.md)           | feature specs: a feature's business rules, shape and tests, accepted before its code, frozen once it is built                                                                                                                       |
 | [docs/briefs](docs/briefs/README.md)         | working material that binds nothing: briefs, reviews, research before a spec; everything above holds over it ([0028](docs/adr/0028-keep-non-binding-briefs-in-docs-briefs.md))                                                      |
-| [CONTRIBUTORS.md](CONTRIBUTORS.md)           | who holds each role the documents name, such as each module's domain owner; the one file naming people ([0027](docs/adr/0027-name-the-holders-of-roles-in-contributors-md.md))                                                      |
 
 ## Documents hold rules, the code holds the rest
 
@@ -60,9 +59,10 @@ the way it is, lives beside the documents
 **Meeting decisions take precedence** over the documents, this file and the configuration. When the
 user brings a meeting note, carry each decision into what it affects, as the target state; where the
 note is ambiguous or contradicts itself, ask before writing. The note itself never enters the
-repository, and personal names only in [CONTRIBUTORS.md](CONTRIBUTORS.md): roles instead. The one
-exception is the business that runs OPOS, which the privacy policy and the terms name from
-[operator.ts](apps/portal/src/features/landing/operator.ts)
+repository, and neither do personal names: roles instead
+([0206](docs/adr/0206-name-no-holders-of-roles-in-the-repository.md)). The two exceptions are
+the authors in the copyright line of the README and the business that runs OPOS, which the privacy
+policy and the terms name from [operator.ts](apps/portal/src/features/landing/operator.ts)
 ([0199](docs/adr/0199-name-the-business-that-runs-opos-in-its-privacy-policy.md)).
 
 **Business rules come from the domain owner.** Each module's rules are set by its domain owner

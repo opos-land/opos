@@ -1,7 +1,7 @@
 # Pending invitations
 
 - Status: Implemented
-- Domain owner: the team, as the owner of the core ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the team, as the owner of the core
 - Decisions: [0202](../adr/0202-keep-a-pending-invitation-in-the-database.md)
 
 ## Goal

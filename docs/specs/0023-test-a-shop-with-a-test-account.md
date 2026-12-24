@@ -1,7 +1,7 @@
 # Test a shop with a test account
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Decisions: [0137](../adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md),
   [0138](../adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md)
 

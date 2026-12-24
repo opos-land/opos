@@ -17,7 +17,7 @@ test('a change the e2e job never reads needs no run', () => {
     'docs/adr/0001-record-decisions-and-specify-features.md',
     'AGENTS.md',
     'README.md',
-    'CONTRIBUTORS.md',
+    'CONTRIBUTING.md',
     'infra/docker/Dockerfile',
     'infra/k8s/overlays/dev/kustomization.yaml',
     'infra/live/dev/env.yaml',

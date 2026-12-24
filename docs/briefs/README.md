@@ -8,9 +8,8 @@ through the browser, research or notes that state business needs before they bec
 
 - Any shape that helps. A header with the date, the domain owner (a role) and the source is
   suggested.
-- English; Polish only as the quoted rendering of a term. Roles, never personal names
-  ([CONTRIBUTORS.md](../../CONTRIBUTORS.md) says who holds them); no secret and no real person's
-  personal data.
+- English; Polish only as the quoted rendering of a term. Roles, never personal names; no
+  secret and no real person's personal data.
 - [PRODUCT.md](../PRODUCT.md), [ARCHITECTURE.md](../ARCHITECTURE.md), the
   [records](../adr/README.md), the specs and the code hold over a brief. A brief worked toward a spec
   lists where it disagrees with them, for its domain owner to decide.

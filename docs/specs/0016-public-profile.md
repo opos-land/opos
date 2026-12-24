@@ -1,7 +1,7 @@
 # Public profile
 
 - Status: Implemented
-- Domain owner: the domain owner of profile ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of profile
 - Decisions: [0071](../adr/0071-let-anyone-read-the-profile-an-account-published.md),
   [0072](../adr/0072-ship-the-platforms-terms-and-accept-them-by-creating-an-account.md),
   [0073](../adr/0073-take-a-profile-report-from-anyone-and-answer-who-left-an-address.md),

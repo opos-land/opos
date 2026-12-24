@@ -1,7 +1,7 @@
 # Confirm a provider account's activation
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Decisions: [0182](../adr/0182-let-an-org-confirm-that-the-provider-activated-the-account.md);
   the domain owner of tickets accepted this spec and that record on 2026-12-15
 

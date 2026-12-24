@@ -1,7 +1,7 @@
 # Public name
 
 - Status: Implemented
-- Domain owner: the domain owner of profile ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of profile
 - Decisions: [0116](../adr/0116-name-an-account-to-everyone-by-a-name-it-types.md)
 
 ## Goal

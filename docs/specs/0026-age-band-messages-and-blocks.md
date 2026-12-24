@@ -1,7 +1,7 @@
 # Age band messages and blocks
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Decisions: [0167](../adr/0167-add-a-fixed-senior-band-and-let-an-edition-block-a-band.md)
 
 ## Goal

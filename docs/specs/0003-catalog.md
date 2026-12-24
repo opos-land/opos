@@ -1,7 +1,7 @@
 # Catalog
 
 - Status: Implemented
-- Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Domain owner: the domain owner of tickets
 - Brief: [0001](../briefs/0001-convention-shop.md), B2 and the requirements it leans on
 - Decisions:
   [0046](../adr/0046-keep-the-price-tiers-of-a-ticket-type-apart-with-an-exclusion-constraint.md);

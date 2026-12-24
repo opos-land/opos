@@ -529,6 +529,10 @@ changed one replaces the ruleset of its name, whose id
 `gh api repos/opos-land/opos/rulesets --jq '.[] | "\(.id) \(.name)"'` lists:
 `gh api --method PUT repos/opos-land/opos/rulesets/<id> --input .github/rulesets/<name>.json`.
 
+Only collaborators open pull requests
+([0205](../docs/adr/0205-take-issues-from-everyone-and-code-from-the-team-alone.md)):
+`gh api repos/opos-land/opos --jq .pull_request_creation_policy` answers `collaborators_only`.
+
 Private vulnerability reporting, the first channel of [SECURITY.md](../SECURITY.md), is turned on
 the same way:
 `gh api --method PUT repos/opos-land/opos/private-vulnerability-reporting`; `security@opos.land`,

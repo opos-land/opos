@@ -131,6 +131,9 @@ Branches follow the same scheme (`feat/tenant-rls`). They start from `develop` a
 the `release` skill ([.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md)) opens and
 writes. Never push to `main` directly.
 
+Only the team opens pull requests, while issues are open to everyone
+([0205](docs/adr/0205-take-issues-from-everyone-and-code-from-the-team-alone.md)).
+
 A PR into `develop` merges by squash
 ([0125](docs/adr/0125-merge-a-release-into-main-with-a-merge-commit-and-a-branch-into-develop-by-squash.md)):
 its title becomes the one commit's header on `develop` and its body that commit's body, while the

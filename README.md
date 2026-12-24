@@ -17,13 +17,6 @@ Free for conventions.
 [![production](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fopos-land%2Fopos%2Fbadges%2Fproduction.json)](https://github.com/opos-land/opos/releases/latest)
 [![dependency updates](https://img.shields.io/github/issues-search/opos-land/opos?query=is%3Apr%20is%3Aopen%20author%3Aapp%2Fdependabot&label=dependency%20updates)](https://github.com/opos-land/opos/pulls/app/dependabot)
 
-<br>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/portal-dark.webp">
-  <img src="docs/assets/portal-light.webp" alt="The home page of the portal, in Polish, listing the coming editions of two demo conventions">
-</picture>
-
 </div>
 
 ## What OPOS is

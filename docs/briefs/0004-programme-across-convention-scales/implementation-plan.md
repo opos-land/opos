@@ -21,6 +21,32 @@ The private dress rehearsal combines P1–P6. Follow the published move from an 
 personal schedule, verify the requested notice and hand over the sign at the old room.
 Check the app and print copies independently.
 
+## Visual plan
+
+A saved move for W-17 changes the draft to room C at 14:30. Until an editor releases
+that move, the attendee's existing link and schedule still show room A at 14:00.
+The pilot rehearses this separation. The product keeps its current access rules.
+
+```mermaid
+flowchart TD
+    A["Owner and team accept P1"] --> P1["P1 · Migrate items and edit drafts"]
+    P1 --> P2["P2 · Reconcile imports"]
+    P1 --> P3["P3 · Publish selected changes"]
+    P3 --> P4["P4 · Protected portal preview"]
+    P4 --> P5["P5 · Closed schedule tests"]
+    P5 --> P6["P6 · Rehearse change notices and room handover"]
+    P2 --> Gate{"P1–P6 accepted and pilot checks passed?"}
+    P6 --> Gate
+    Gate -->|Yes| Pilot["Public pilot for selected conventions"]
+    Gate -->|No| Hold["Keep public access closed and repeat affected checks"]
+```
+
+The [interactive plan source](../../../plans/programme-rollout/plan.mdx) compares the
+product baseline with the pilot, maps test evidence and lists the P1 migration checks.
+From the repository root, preview it locally with
+`npx @agent-native/core@latest plan local serve --dir plans/programme-rollout --kind plan --open --url-file "$(git rev-parse --git-path programme-plan-url)"`.
+Keep the generated URL private. Continue with the [pilot gates](#pilot-gates) for each stage.
+
 ## Before feature work
 
 Use [develop at 9bbffec4](develop-status.md#december-baseline) as the comparison point.

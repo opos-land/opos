@@ -1,0 +1,336 @@
+{
+  "description": "Synthetic input for UC-11. The order of lists is significant. Door places are excluded from allocation. No claims about real attendees.",
+  "seed": "pyrkon-2027/ranked/7Q4K-M2D9-X81C",
+  "cap": 2,
+  "positions": 4,
+  "sessions": [
+    {
+      "code": "RPG-201",
+      "start": "2027-06-19T10:00",
+      "minutes": 225,
+      "seats": 4,
+      "door": 1,
+      "minimum": 3
+    },
+    {
+      "code": "RPG-202",
+      "start": "2027-06-19T10:00",
+      "minutes": 225,
+      "seats": 5,
+      "door": 1,
+      "minimum": 4
+    },
+    {
+      "code": "RPG-204",
+      "start": "2027-06-19T15:00",
+      "minutes": 225,
+      "seats": 3,
+      "door": 1,
+      "minimum": 3
+    },
+    {
+      "code": "RPG-203",
+      "start": "2027-06-19T15:00",
+      "minutes": 225,
+      "seats": 4,
+      "door": 1,
+      "minimum": 3
+    },
+    {
+      "code": "RPG-205",
+      "start": "2027-06-20T10:00",
+      "minutes": 225,
+      "seats": 4,
+      "door": 2,
+      "minimum": 3
+    },
+    {
+      "code": "RPG-206",
+      "start": "2027-06-20T10:00",
+      "minutes": 225,
+      "seats": 4,
+      "door": 1,
+      "minimum": 4
+    }
+  ],
+  "lists": [
+    {
+      "id": "L01",
+      "ranked": ["RPG-203", "RPG-202"],
+      "extra": ["RPG-205"],
+      "assigned": ["RPG-203"]
+    },
+    {
+      "id": "L02",
+      "ranked": ["RPG-201", "RPG-204", "RPG-203"],
+      "extra": ["RPG-202"],
+      "assigned": []
+    },
+    {
+      "id": "L03",
+      "ranked": ["RPG-204", "RPG-205", "RPG-203"],
+      "extra": [],
+      "assigned": ["RPG-204"]
+    },
+    {
+      "id": "L04",
+      "ranked": ["RPG-203", "RPG-201", "RPG-204", "RPG-205"],
+      "extra": ["RPG-202"],
+      "assigned": []
+    },
+    {
+      "id": "L05",
+      "ranked": ["RPG-201", "RPG-202"],
+      "extra": ["RPG-204"],
+      "assigned": []
+    },
+    {
+      "id": "L06",
+      "ranked": ["RPG-204", "RPG-202", "RPG-201", "RPG-203"],
+      "extra": [],
+      "assigned": ["RPG-204"]
+    },
+    {
+      "id": "L07",
+      "ranked": ["RPG-204"],
+      "extra": ["RPG-205"],
+      "assigned": []
+    },
+    {
+      "id": "L08",
+      "ranked": ["RPG-203", "RPG-202"],
+      "extra": ["RPG-201"],
+      "assigned": ["RPG-202"]
+    },
+    {
+      "id": "L09",
+      "ranked": ["RPG-205", "RPG-203", "RPG-201", "RPG-204"],
+      "extra": [],
+      "assigned": ["RPG-205"]
+    },
+    {
+      "id": "L10",
+      "ranked": ["RPG-201", "RPG-205"],
+      "extra": [],
+      "assigned": ["RPG-201"]
+    },
+    {
+      "id": "L11",
+      "ranked": ["RPG-203", "RPG-201"],
+      "extra": ["RPG-205"],
+      "assigned": []
+    },
+    {
+      "id": "L12",
+      "ranked": ["RPG-204"],
+      "extra": [],
+      "assigned": []
+    },
+    {
+      "id": "L13",
+      "ranked": ["RPG-201", "RPG-204"],
+      "extra": ["RPG-202"],
+      "assigned": ["RPG-201"]
+    },
+    {
+      "id": "L14",
+      "ranked": ["RPG-204", "RPG-202", "RPG-205", "RPG-203"],
+      "extra": [],
+      "assigned": []
+    },
+    {
+      "id": "L15",
+      "ranked": ["RPG-205"],
+      "extra": ["RPG-201"],
+      "assigned": []
+    },
+    {
+      "id": "L16",
+      "ranked": ["RPG-203", "RPG-205"],
+      "extra": [],
+      "assigned": ["RPG-205"]
+    },
+    {
+      "id": "L17",
+      "ranked": ["RPG-202", "RPG-204", "RPG-201", "RPG-203"],
+      "extra": ["RPG-205"],
+      "assigned": ["RPG-202"]
+    },
+    {
+      "id": "L18",
+      "ranked": ["RPG-203", "RPG-202"],
+      "extra": ["RPG-201"],
+      "assigned": ["RPG-202"]
+    },
+    {
+      "id": "L19",
+      "ranked": ["RPG-203", "RPG-201", "RPG-205"],
+      "extra": [],
+      "assigned": []
+    },
+    {
+      "id": "L20",
+      "ranked": ["RPG-204", "RPG-205"],
+      "extra": [],
+      "assigned": ["RPG-204"]
+    },
+    {
+      "id": "L21",
+      "ranked": ["RPG-205", "RPG-204"],
+      "extra": [],
+      "assigned": []
+    },
+    {
+      "id": "L22",
+      "ranked": ["RPG-205"],
+      "extra": ["RPG-203"],
+      "assigned": ["RPG-205"]
+    },
+    {
+      "id": "L23",
+      "ranked": ["RPG-204", "RPG-201", "RPG-202", "RPG-203"],
+      "extra": ["RPG-205"],
+      "assigned": []
+    },
+    {
+      "id": "L24",
+      "ranked": ["RPG-202", "RPG-204", "RPG-201", "RPG-203"],
+      "extra": [],
+      "assigned": []
+    },
+    {
+      "id": "L25",
+      "ranked": ["RPG-203", "RPG-202", "RPG-204"],
+      "extra": [],
+      "assigned": ["RPG-202"]
+    },
+    {
+      "id": "L26",
+      "ranked": ["RPG-205", "RPG-202", "RPG-203", "RPG-201"],
+      "extra": [],
+      "assigned": ["RPG-205"]
+    },
+    {
+      "id": "L27",
+      "ranked": ["RPG-203", "RPG-204"],
+      "extra": ["RPG-201"],
+      "assigned": []
+    },
+    {
+      "id": "L28",
+      "ranked": ["RPG-201", "RPG-202", "RPG-203", "RPG-205"],
+      "extra": [],
+      "assigned": ["RPG-201"]
+    },
+    {
+      "id": "L29",
+      "ranked": ["RPG-203", "RPG-201", "RPG-206"],
+      "extra": [],
+      "assigned": ["RPG-206"]
+    },
+    {
+      "id": "L30",
+      "ranked": ["RPG-201", "RPG-202", "RPG-204", "RPG-203"],
+      "extra": ["RPG-206"],
+      "assigned": ["RPG-201", "RPG-206"]
+    },
+    {
+      "id": "L31",
+      "ranked": ["RPG-204", "RPG-201", "RPG-203"],
+      "extra": [],
+      "assigned": []
+    },
+    {
+      "id": "L32",
+      "ranked": ["RPG-203"],
+      "extra": [],
+      "assigned": []
+    },
+    {
+      "id": "L33",
+      "ranked": ["RPG-203"],
+      "extra": [],
+      "assigned": ["RPG-203"]
+    },
+    {
+      "id": "L34",
+      "ranked": ["RPG-205", "RPG-202", "RPG-201", "RPG-204"],
+      "extra": ["RPG-203"],
+      "assigned": []
+    },
+    {
+      "id": "L35",
+      "ranked": ["RPG-203", "RPG-201"],
+      "extra": ["RPG-204"],
+      "assigned": ["RPG-203"]
+    },
+    {
+      "id": "L36",
+      "ranked": ["RPG-203", "RPG-201", "RPG-205"],
+      "extra": ["RPG-204"],
+      "assigned": ["RPG-203"]
+    },
+    {
+      "id": "L37",
+      "ranked": ["RPG-205", "RPG-201"],
+      "extra": ["RPG-204"],
+      "assigned": []
+    },
+    {
+      "id": "L38",
+      "ranked": ["RPG-201", "RPG-204", "RPG-203", "RPG-202"],
+      "extra": [],
+      "assigned": []
+    },
+    {
+      "id": "L39",
+      "ranked": ["RPG-203"],
+      "extra": ["RPG-201"],
+      "assigned": []
+    },
+    {
+      "id": "L40",
+      "ranked": ["RPG-203", "RPG-205"],
+      "extra": ["RPG-204"],
+      "assigned": []
+    },
+    {
+      "id": "L41",
+      "ranked": ["RPG-202", "RPG-205"],
+      "extra": [],
+      "assigned": ["RPG-202"]
+    },
+    {
+      "id": "L42",
+      "ranked": ["RPG-205"],
+      "extra": [],
+      "assigned": []
+    },
+    {
+      "id": "L43",
+      "ranked": ["RPG-203", "RPG-201", "RPG-204"],
+      "extra": ["RPG-206"],
+      "assigned": ["RPG-206"]
+    }
+  ],
+  "expected": {
+    "twoRounds": {
+      "places": 23,
+      "recipients": 22,
+      "firstChoices": 16,
+      "lastSession": 3
+    },
+    "firstRound": {
+      "places": 22,
+      "recipients": 22,
+      "firstChoices": 16,
+      "lastSession": 2
+    },
+    "noExtras": {
+      "places": 21,
+      "recipients": 21,
+      "firstChoices": 16,
+      "lastSession": 1
+    }
+  }
+}

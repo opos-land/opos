@@ -1,0 +1,115 @@
+import { criterion } from './criteria'
+criterion('S3-04', 'deny self-review and preserve recusal across resubmission', async (u, view) => {
+  await view('write', 'operations')
+  await u.select('op-area', 'decisions')
+  await u.click('x-apply')
+  await u.disabled('x-score')
+  await u.disabled('x-approve')
+  await u.disabled('x-offer')
+  await u.disabled('x-credit')
+  await u.click('x-refer')
+  await u.as('peer')
+  await u.click('x-score')
+  await u.contains('Assessment recorded', 'op-note')
+  await u.as('head')
+  await u.click('x-apply')
+  await u.disabled('x-score')
+  await u.disabled('x-approve')
+  await u.disabled('x-offer')
+  await u.disabled('x-credit')
+  await u.click('x-refer')
+  await u.contains('TP-16', 'assignment')
+  await u.as('peer')
+  await u.click('x-recuse')
+  await u.as('head')
+  await u.click('x-resubmit')
+  await u.as('peer')
+  await u.disabled('x-score')
+  await u.disabled('x-approve')
+  await u.disabled('x-offer')
+  await u.disabled('x-credit')
+  await u.click('noBackup')
+  await u.click('x-refer')
+  await u.contains('No replacement', 'op-note')
+})
+criterion(
+  'S3-05',
+  'separate assessment from the coordinator offer and combine both grants',
+  async (u, view) => {
+    await view('peer', 'operations')
+    await u.select('op-area', 'decisions')
+    await u.click('x-approve')
+    await u.disabled('x-offer')
+    await u.as('write')
+    await u.click('x-offer')
+    await u.as('candidate')
+    await u.contains('Q&A host', 'offers')
+    await u.as('head')
+    await u.click('x-both')
+    await u.as('candidate')
+    await u.contains('Second panel', 'offers')
+  },
+)
+criterion(
+  'S3-07',
+  'refuse an obsolete invitation while preserving another invitation and talk',
+  async (u, view) => {
+    await view('head', 'operations')
+    await u.select('op-area', 'decisions')
+    await u.click('x-both')
+    await u.click('x-second')
+    await u.as('candidate')
+    await u.click('x-decline')
+    await u.click('x-replay')
+    await u.contains('Outdated', 'op-note')
+    await u.contains('SUB-01', 'offers')
+    await u.contains('Second panel', 'offers')
+    await u.click('x-accept2')
+    await u.contains('Accepted', 'offers')
+  },
+)
+criterion(
+  'S3-10',
+  'request revisions after closure and renew an overdue correction',
+  async (u, view) => {
+    await view('write', 'operations')
+    await u.select('op-area', 'decisions')
+    await u.click('x-close')
+    await u.click('x-request')
+    await u.contains('7 days', 'revision')
+    await u.fill('due', '3')
+    await u.click('x-override')
+    await u.contains('3 days', 'revision')
+    await u.click('x-expire')
+    await u.contains('Coordinator', 'revision')
+    await u.as('candidate')
+    await u.absent('x-revise')
+    await u.as('write')
+    await u.click('x-extend')
+    await u.as('candidate')
+    await u.fill('revisionText', 'Revised')
+    await u.click('x-revise')
+    await u.as('write')
+    await u.disabled('x-offer')
+    await u.contains('Revised', 'revision')
+    await u.click('x-review')
+    await u.click('x-offer')
+    await u.as('candidate')
+    await u.contains('Q&A host', 'offers')
+  },
+)
+criterion(
+  'S3-26',
+  'freeze elapsed invitation periods across a Warsaw clock change',
+  async (u, view) => {
+    await view('head', 'operations')
+    await u.select('op-area', 'decisions')
+    await u.click('x-both')
+    await u.fill('period', '2')
+    await u.click('x-set')
+    await u.click('x-second')
+    await u.contains('29 Mar 13:00', 'offers')
+    await u.contains('24 Mar 12:00', 'offers')
+    await u.contains('7 days', 'revision')
+  },
+)

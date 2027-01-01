@@ -1,0 +1,146 @@
+import { criterion, fresh } from './criteria'
+criterion(
+  'B1-03',
+  'link one attendee in a free edition without increasing allowance',
+  async (u, view) => {
+    await view('help', 'operations')
+    await u.select('op-area', 'admission')
+    await u.select('entry', 'external')
+    await u.click('x-verify')
+    await u.contains('A05', 'identity')
+    await u.select('entry', 'guest')
+    await u.click('x-verify')
+    await u.contains('A05', 'identity')
+    await u.select('entry', 'free')
+    await u.click('x-verify')
+    await u.click('x-link')
+    await u.click('x-link')
+    await u.contains('1 registration', 'identity')
+    await u.contains('2 tokens', 'identity')
+  },
+)
+criterion(
+  'B2-05',
+  'expire online recovery and recover the split at the desk until cancellation or closure',
+  async (u, view) => {
+    await view('help', 'operations')
+    await u.select('op-area', 'admission')
+    await u.click('x-expire')
+    await u.click('x-online')
+    await u.contains('Expired', 'op-note')
+    await u.click('x-split')
+    await u.click('x-verify')
+    await u.contains('W-18', 'identity')
+    await u.excludes('W-17', 'identity')
+    await u.click('x-cancel')
+    await u.absent('x-verify')
+    await u.absent('x-online')
+    await fresh(u)
+    await view('help', 'operations')
+    await u.select('op-area', 'admission')
+    await u.click('x-split')
+    await u.click('x-verify')
+    await u.click('x-close')
+    await u.absent('x-verify')
+    await u.absent('x-online')
+  },
+)
+criterion(
+  'B5-04',
+  'skip ineligible claimants without debit and refer a dispute',
+  async (u, view) => {
+    await view('write', 'operations')
+    await u.select('op-area', 'queue')
+    await u.select('reason', 'pending')
+    await u.click('x-promote')
+    await u.contains('T-A 2', 'queue')
+    await u.contains('T-D wins', 'queue')
+    await u.click('x-reset')
+    await u.select('reason', 'conflict')
+    await u.click('x-promote')
+    await u.contains('T-A 2', 'queue')
+    await u.click('x-reset')
+    await u.select('reason', 'empty')
+    await u.click('x-promote')
+    await u.contains('T-A 0', 'queue')
+    await u.click('x-reset')
+    await u.select('reason', 'disputed')
+    await u.click('x-promote')
+    await u.contains('Referred', 'queue')
+    await u.contains('T-A 2', 'queue')
+  },
+)
+criterion('B8-02', 'invalidate a report preview after a different scan', async (u, view) => {
+  await view('help', 'operations')
+  await u.select('op-area', 'admission')
+  await u.select('badge', 'T-D')
+  await u.click('x-verify')
+  await u.click('x-preview')
+  await u.select('badge', 'T-B')
+  await u.click('x-verify')
+  await u.click('x-send')
+  await u.contains('Outdated', 'op-note')
+  await u.contains('T-B', 'identity')
+  await u.excludes('T-D', 'identity')
+  await u.absent('reference')
+})
+criterion('B8-05', 'route a verified issue to a handler without roster access', async (u, view) => {
+  await view('help', 'operations')
+  await u.select('op-area', 'admission')
+  await u.click('x-verify')
+  await u.click('x-preview')
+  await u.click('x-send')
+  await u.as('read')
+  await u.contains('Entry issue', 'inbox')
+  await u.excludes('T-D', 'inbox')
+  await u.excludes('W-17', 'inbox')
+  await u.absent('x-verify')
+  await u.absent('x-admit')
+  await u.click('x-resolve')
+  await u.contains('Resolved', 'inbox')
+})
+criterion(
+  'F7-04',
+  'count companions and conditional places against the physical limit',
+  async (u, view) => {
+    await view('door', 'operations')
+    await u.select('op-area', 'queue')
+    await u.contains('12 guaranteed', 'occupancy')
+    await u.contains('4 conditional', 'occupancy')
+    await u.contains('4 waiting', 'occupancy')
+    await u.click('x-ten')
+    await u.click('x-pair')
+    await u.contains('12 / 12', 'occupancy')
+    await u.click('x-admit')
+    await u.contains('Full', 'op-note')
+    await u.click('x-pair')
+    await u.contains('Full', 'op-note')
+    await u.contains('12 / 12', 'occupancy')
+  },
+)
+criterion(
+  'F11-05',
+  'remove speaker access but retain ticket recovery until closure or expiry',
+  async (u, view) => {
+    await view('self', 'operations')
+    await u.select('op-area', 'admission')
+    await u.contains('Speaker', 'profile')
+    await u.click('x-delete')
+    await u.absent('profile')
+    await u.as('help')
+    await u.click('x-verify')
+    await u.contains('W-17', 'identity')
+    await u.click('x-close')
+    await u.absent('x-verify')
+    await fresh(u)
+    await view('self', 'operations')
+    await u.select('op-area', 'admission')
+    await u.click('x-delete')
+    await u.absent('profile')
+    await u.as('help')
+    await u.click('x-verify')
+    await u.contains('W-17', 'identity')
+    await u.click('x-cutoff')
+    await u.absent('x-verify')
+  },
+)

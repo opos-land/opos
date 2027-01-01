@@ -70,6 +70,9 @@ overrides:
   # GHSA-ghv9-86vm-4v8m; eslint, shadcn and execa accept ^7.0.x, the patched range starts at 7.1.0.
   # Drop when none of them resolves below 7.1.0.
   'cross-spawn@<7.1.0': 7.1.2
+  # GHSA-2xrw-5p2q-h55j. Both cosmiconfig 8 and 9 accept ^4.1.0.
+  # Drop when both require js-yaml >= 4.3.3.
+  'cosmiconfig>js-yaml': ^4.3.3
   # GHSA-r3ph-w7gj-g6xm; @nestjs/swagger 11 pins js-yaml 5.3.0.
   '@nestjs/swagger>js-yaml': ^5.4.1
   # @nestjs/platform-express 11 pins multer 2.4.0 (GHSA-q7qp-rjg7-q26m).

@@ -1,0 +1,251 @@
+---
+title: OPOS programme from pilot to implementation
+kind: plan
+localOnly: true
+brief: Review the programme proposal in PR 466 and prepare the first safe edit of a migrated occurrence.
+---
+
+## What a successful first edit looks like
+
+An editor moves W-17 from room A to room C. A second editor still has the old form open. Both must see the conflict before either can overwrite the other. The attendee who liked W-17 needs a reliable answer about where to go.
+
+<Diagram id="occurrence" frame="hide" caption="One occurrence in edition A/E1. P1 protects the public value. P3 controls when a move becomes visible.">
+
+```html
+<div class="diagram-panel slots" data-rough>
+  <div class="diagram-pill">W-17 · Saturday · same UUID and public link</div>
+  <div class="split">
+    <div class="diagram-card" data-rough>
+      <small>P1 · Saved draft</small>
+      <strong>14:30 · Room C</strong>
+      <span>Editors reconcile the stale title.</span>
+    </div>
+    <div class="diagram-card" data-rough>
+      <small>P1 · Published value</small>
+      <strong>14:00 · Room A</strong>
+      <span>Public reads and the personal schedule agree.</span>
+    </div>
+  </div>
+  <div class="diagram-muted">P3 · Publish only the time and room</div>
+  <div class="diagram-box" data-rough>
+    <strong>14:30 · Room C</strong>
+    The like stays attached. Both pending titles remain private. W-18 stays unchanged.
+  </div>
+</div>
+```
+
+```css
+.slots {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  text-align: center;
+}
+.slots .split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+  text-align: left;
+}
+.slots .diagram-card,
+.slots .diagram-box {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+}
+.slots strong {
+  font-size: 1.15em;
+}
+```
+
+</Diagram>
+
+## What PR 466 changes
+
+The programme screens and grants stay hidden under ADR 0133. The application still has the existing API, stored items and likes. The PR supplies a way to review the intended behaviour and a sequence for building it. The team and domain owner still need to accept each feature before implementation.
+
+<Table
+  id="scope"
+  columns={['Area', 'Baseline', 'Review material']}
+  rows={[
+    [
+      'Brief 0004',
+      'Historical wireframes and role journeys',
+      'A local pilot with 28 journeys, seven convention profiles and two viewport projects',
+    ],
+    [
+      'Specifications',
+      'Develop uses numbers through 0035',
+      '37 drafts numbered 0036–0072, with dependencies and 406 acceptance rows',
+    ],
+    [
+      'Decisions',
+      'Develop uses numbers through 0206',
+      '20 proposed ADRs numbered 0207–0226, including a staged opening in 0209',
+    ],
+    [
+      'Traceability',
+      'Examples in the brief',
+      'Stable case IDs connect the plan, specifications, coverage report and Playwright files',
+    ],
+  ]}
+/>
+
+### A shared link should open the right convention
+
+In the HTML pilot, a new tab used to open the default Dni Fantastyki sample even when the sender selected Nordcon. Open R-12 from a filtered Nordcon list and paste its link into a fresh tab. P4-04 checks the selected convention and the absence of the sender's return link. Going back in the original tab restores its filters and focus.
+
+<AnnotatedCode
+  id="link"
+  filename="docs/briefs/0004-programme-across-convention-scales/prototype/index.html"
+  language="js"
+  code={
+    "const publicRoute = (code, edition = 'item') =>\n  OP.href('/pilot/' + edition + '/' + encodeURIComponent(code), {\n    model: OP.db.pilot.model,\n  })"
+  }
+  annotations={[
+    {
+      lines: '1-2',
+      label: 'Occurrence',
+      note: 'The same helper builds current and past edition links.',
+    },
+    {
+      lines: '3',
+      label: 'Public context',
+      note: 'The sample identifier travels with the link. A fresh tab starts with its own persona and no private filters.',
+    },
+  ]}
+/>
+
+P4-02 checks the Polish document language and role labels against the product catalogue. P4-10 checks the exact partner destination. The tooling update moves both cosmiconfig paths to js-yaml 4.3.3 and preserves the API's separate 5.x line.
+
+## What the tests establish
+
+The [coverage report](https://github.com/opos-land/opos/blob/docs/programme-specs-and-rehearsals/docs/briefs/0004-programme-across-convention-scales/acceptance-coverage.md) counts each acceptance row once. The suite expands examples across roles, profiles and devices to 5,572 runs. The PR verification selected 98 runs covering P4-01 through P4-04, P4-10, UX-09 and UX-37.
+
+<Diagram id="coverage" frame="hide" caption="406 acceptance rows. A local UI check still needs product acceptance.">
+
+```html
+<div class="diagram-panel evidence" data-rough>
+  <div class="meter" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="key">
+    <div><strong>248 · Full UI</strong>Observable result in the sample</div>
+    <div><strong>79 · Partial</strong>8 manual accessibility checks and 71 product checks</div>
+    <div><strong>79 · Pending</strong>First assertion needs the application or infrastructure</div>
+  </div>
+</div>
+```
+
+```css
+.evidence {
+  padding: 16px;
+}
+.meter {
+  display: grid;
+  grid-template-columns: 248fr 79fr 79fr;
+  gap: 3px;
+  margin-bottom: 14px;
+}
+.meter i {
+  height: 16px;
+  background: currentColor;
+}
+.meter i:nth-child(2) {
+  opacity: 0.55;
+}
+.meter i:last-child {
+  background: transparent;
+  border: 1px dashed currentColor;
+}
+.key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 16px;
+}
+.key strong {
+  display: block;
+  margin-bottom: 5px;
+}
+```
+
+</Diagram>
+
+## Start with P1
+
+Review [spec 0036](https://github.com/opos-land/opos/blob/docs/programme-specs-and-rehearsals/docs/specs/0036-programme-occurrences-and-draft-editing.md) and proposed ADRs 0207–0209. Preserve public IDs and edition boundaries. Migration must retain existing visibility without inventing publication history. Keep direct legacy writes retired through rollback.
+
+<Checklist
+  id="first-slice"
+  items={[
+    {
+      id: 'accept',
+      label: 'Record programme owner and team acceptance for P1',
+      note: 'Walk through the move with two organisers. Review compatibility, visibility and the pilot boundary.',
+    },
+    {
+      id: 'red',
+      label: 'Write the failing P1-01 product test',
+      note: 'Use e2e/fixtures/index.ts and independent editor and attendee contexts in the proposed e2e/specs/programme-occurrences.spec.ts. Check existing public reads until screens open.',
+    },
+    {
+      id: 'inventory',
+      label: 'M0–M1 · Capture a baseline and verify the rollback build',
+      note: 'Inventory writers and readers. Verify authorised retired writes return 410 and permission denials still hold.',
+    },
+    {
+      id: 'copy',
+      label: 'M2–M3 · Copy and reconcile by tenant, edition and UUID',
+      note: 'Compare stored values, associations, likes, grants and public output in both directions. Stop on any mismatch.',
+    },
+    {
+      id: 'cutover',
+      label: 'M4 · Exercise an isolated draft edit and rollback',
+      note: 'Reopen W-17, race a stale edit under P1-05 and check migrated visibility under P1-09. Drain writes before rollback to M1. Retain all draft revisions.',
+    },
+  ]}
+/>
+
+## When the programme can open
+
+P1 and P2 stay isolated. After P1–P3, selected organisers can try the panel and private preview. P4 adds a protected portal preview. P5 introduces closed participant testing. P6 completes the rehearsal.
+
+<Table
+  id="delivery"
+  columns={['Stage', 'Build on', 'Prove before opening']}
+  rows={[
+    [
+      'MVP 1 · P1–P6',
+      'Existing items and likes. P2 import and P3 releases can proceed in parallel after P1.',
+      'Re-import, publish a move, find it from a like and update the sign at the old room.',
+    ],
+    [
+      'MVP 2 · S1–S6',
+      'Released occurrences and people',
+      'Submit, invite, schedule and rate privately. Route room reports independently.',
+    ],
+    [
+      'MVP 3 · B1–B10',
+      'Attendee identity per edition and ticket eligibility',
+      'Race the last place, withdraw, promote a waiting attendee and hand over the room list.',
+    ],
+    [
+      'MVP 4 · D1–D3',
+      'Limits, pools and room schedules',
+      'Rank preferences, resolve ties and replay results without extra awards.',
+    ],
+    [
+      'Full platform · F1–F12',
+      'Accepted features and measured demand',
+      'Verify delegation, partner changes, accessible routes, moderation, retention and measured limits.',
+    ],
+  ]}
+/>
+
+<Callout id="opening" tone="decision">
+
+Keep convention availability, edition configuration and publication independent. The public pilot requires P1–P6 acceptance, a rehearsal with an organiser and accessibility checks with a regular screen reader user. A barrier that prevents independent completion pauses the pilot.
+
+</Callout>
+
+### Verify the handover
+
+Run `pnpm --filter @opos/e2e test:programme --grep P4-04` for the shared-link example. For the product, use separate sessions and test the same code in two editions and a second tenant. Confirm the new draft survives reload while the old public response remains intact. Publish only the move, revisit the original link and personal schedule, then compare the old room sign with the requested notice. Verify the delivery record independently of the browser.
